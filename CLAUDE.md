@@ -75,7 +75,8 @@ Efficiency is the number one priority:
 
 - **Fixed Size Arrays**: Prefer fixed-size arrays over vectors when practical. Size often determined at compile time.
 - **Compact Data Types**: Prioritize smaller variable sizes where appropriate.
-- **Maximize Parallelism**: Utilize dedicated hardware (RMT RX/TX, etc.) to maximize parallel execution.
+- **Maximize Parallelism**: Utilize dedicated hardware (RMT RX/TX, DMA, etc.) to maximize parallel execution.
+- **SPI over I2C**: Prefer SPI over I2C for higher throughput when both are available.
 - **Integer Arithmetic**: Prefer integer arithmetic over floating-point when feasible.
 
 ### Code Quality
