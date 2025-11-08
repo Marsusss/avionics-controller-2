@@ -1,41 +1,48 @@
 #include "mock_events.h"
-#include <chrono>
 
 // Global event log
 std::vector<MockEvent> g_mock_events;
 
-// Time tracking for mocks
-static uint64_t g_mock_time_offset_us = 0;
-static uint64_t g_mock_virtual_time_us = 0;
+// Test start time
+static std::chrono::steady_clock::time_point g_test_start_time;
+static bool g_test_time_initialized = false;
 
-MockEvent::MockEvent(const std::string& name, int64_t p1, int64_t p2,
-                     int64_t p3, int64_t p4)
-    : function_name(name), timestamp_us(mockEventsGetTime()),
-      param1(p1), param2(p2), param3(p3), param4(p4) {
+MockEvent::MockEvent(const std::string& name, const std::string& input,
+                     const std::string& output)
+    : function_name(name),
+      start_time_us(mockEventsGetTimeSinceStart()),
+      end_time_us(0),
+      delta_time_us(0),
+      input_json(input),
+      output_json(output) {
+}
+
+void MockEvent::complete() {
+    end_time_us = mockEventsGetTimeSinceStart();
+    delta_time_us = end_time_us - start_time_us;
 }
 
 void mockEventsClear() {
     g_mock_events.clear();
-    mockEventsResetTime();
+    g_test_start_time = std::chrono::steady_clock::now();
+    g_test_time_initialized = true;
 }
 
-void mockEventsLog(const std::string& function_name, int64_t p1,
-                   int64_t p2, int64_t p3, int64_t p4) {
-    g_mock_events.emplace_back(function_name, p1, p2, p3, p4);
+void mockEventsLog(const std::string& function_name,
+                   const std::string& input_json,
+                   const std::string& output_json) {
+    MockEvent event(function_name, input_json, output_json);
+    event.complete();
+    g_mock_events.push_back(event);
 }
 
-uint64_t mockEventsGetTime() {
-    return g_mock_virtual_time_us;
-}
-
-void mockEventsResetTime() {
-    g_mock_virtual_time_us = 0;
+uint64_t mockEventsGetTimeSinceStart() {
+    if (!g_test_time_initialized) {
+        g_test_start_time = std::chrono::steady_clock::now();
+        g_test_time_initialized = true;
+    }
     auto now = std::chrono::steady_clock::now();
-    g_mock_time_offset_us = std::chrono::duration_cast<std::chrono::microseconds>(
-        now.time_since_epoch()).count();
-}
-
-// Function to advance virtual time (used by vTaskDelay mock)
-void mockEventsAdvanceTime(uint64_t delta_us) {
-    g_mock_virtual_time_us += delta_us;
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(
+        now - g_test_start_time);
+    return static_cast<uint64_t>(duration.count());
 }

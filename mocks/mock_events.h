@@ -4,21 +4,23 @@
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <chrono>
 
 // Structure to capture mock function calls
 struct MockEvent {
     std::string function_name;
-    uint64_t timestamp_us;  // Microseconds since test start
+    uint64_t start_time_us;   // Microseconds since test start
+    uint64_t end_time_us;     // Microseconds since test start
+    uint64_t delta_time_us;   // Duration in microseconds
+    std::string input_json;   // Input parameters as JSON
+    std::string output_json;  // Output values as JSON
 
-    // Generic parameter storage
-    int64_t param1;
-    int64_t param2;
-    int64_t param3;
-    int64_t param4;
+    // Constructor
+    MockEvent(const std::string& name, const std::string& input = "",
+              const std::string& output = "");
 
-    // Constructor for convenience
-    MockEvent(const std::string& name, int64_t p1 = 0, int64_t p2 = 0,
-              int64_t p3 = 0, int64_t p4 = 0);
+    // Mark the event as complete (sets end_time and delta_time)
+    void complete();
 };
 
 // Global mock event log - accessible to all mocks and tests
@@ -26,9 +28,11 @@ extern std::vector<MockEvent> g_mock_events;
 
 // Helper functions
 void mockEventsClear();
-void mockEventsLog(const std::string& function_name, int64_t p1 = 0,
-                   int64_t p2 = 0, int64_t p3 = 0, int64_t p4 = 0);
-uint64_t mockEventsGetTime();
-void mockEventsResetTime();
+void mockEventsLog(const std::string& function_name,
+                   const std::string& input_json = "",
+                   const std::string& output_json = "");
+
+// Get time since test start in microseconds
+uint64_t mockEventsGetTimeSinceStart();
 
 #endif // MOCK_EVENTS_H
