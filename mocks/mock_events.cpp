@@ -37,51 +37,20 @@ void mockEventsLog(const std::string& function_name,
     g_mock_events.push_back(event);
 }
 
-// Template helper to build JSON from pairs
-template<typename T>
-static std::string buildJson(std::initializer_list<JsonPair<T>> pairs) {
+// Overload that builds JSON from string pairs
+void mockEventsLog(const std::string& function_name,
+                   std::initializer_list<StringPair> input_pairs,
+                   const std::string& output_json) {
     std::ostringstream oss;
     oss << "{";
     bool first = true;
-    for (const auto& pair : pairs) {
+    for (const auto& pair : input_pairs) {
         if (!first) oss << ", ";
-        oss << R"(")" << pair.key << R"(": )" << pair.value;
+        oss << R"(")" << pair.first << R"(": )" << pair.second;
         first = false;
     }
     oss << "}";
-    return oss.str();
-}
-
-// JSON builder implementations
-std::string mockJsonBuild(std::initializer_list<JsonPair<int>> pairs) {
-    return buildJson(pairs);
-}
-
-std::string mockJsonBuild(std::initializer_list<JsonPair<uint32_t>> pairs) {
-    return buildJson(pairs);
-}
-
-std::string mockJsonBuild(std::initializer_list<JsonPair<uint64_t>> pairs) {
-    return buildJson(pairs);
-}
-
-// Convenient logging functions
-void mockEventsLogInt(const std::string& function_name,
-                      std::initializer_list<JsonPair<int>> input_pairs,
-                      const std::string& output_json) {
-    mockEventsLog(function_name, mockJsonBuild(input_pairs), output_json);
-}
-
-void mockEventsLogU32(const std::string& function_name,
-                      std::initializer_list<JsonPair<uint32_t>> input_pairs,
-                      const std::string& output_json) {
-    mockEventsLog(function_name, mockJsonBuild(input_pairs), output_json);
-}
-
-void mockEventsLogU64(const std::string& function_name,
-                      std::initializer_list<JsonPair<uint64_t>> input_pairs,
-                      const std::string& output_json) {
-    mockEventsLog(function_name, mockJsonBuild(input_pairs), output_json);
+    mockEventsLog(function_name, oss.str(), output_json);
 }
 
 uint64_t mockEventsGetTimeSinceStart() {

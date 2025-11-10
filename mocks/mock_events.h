@@ -28,39 +28,21 @@ struct MockEvent {
 // Global mock event log - accessible to all mocks and tests
 extern std::vector<MockEvent> g_mock_events;
 
-// Helper type for key-value pairs
-template<typename T>
-struct JsonPair {
-    std::string key;
-    T value;
-    JsonPair(const std::string& k, const T& v) : key(k), value(v) {}
-};
-
-// Helper functions to build JSON from key-value pairs
-std::string mockJsonBuild(std::initializer_list<JsonPair<int>> pairs);
-std::string mockJsonBuild(std::initializer_list<JsonPair<uint32_t>> pairs);
-std::string mockJsonBuild(std::initializer_list<JsonPair<uint64_t>> pairs);
+// Simple string pair for key-value inputs
+using StringPair = std::pair<std::string, std::string>;
 
 // Main logging functions
 void mockEventsClear();
+
+// Log with raw JSON strings
 void mockEventsLog(const std::string& function_name,
                    const std::string& input_json = "",
                    const std::string& output_json = "");
 
-// Convenient overload for logging with key-value pairs (int values)
-void mockEventsLogInt(const std::string& function_name,
-                      std::initializer_list<JsonPair<int>> input_pairs,
-                      const std::string& output_json = "");
-
-// Convenient overload for logging with key-value pairs (uint32_t values)
-void mockEventsLogU32(const std::string& function_name,
-                      std::initializer_list<JsonPair<uint32_t>> input_pairs,
-                      const std::string& output_json = "");
-
-// Convenient overload for logging with key-value pairs (uint64_t values)
-void mockEventsLogU64(const std::string& function_name,
-                      std::initializer_list<JsonPair<uint64_t>> input_pairs,
-                      const std::string& output_json = "");
+// Log with key-value string pairs (builds JSON automatically)
+void mockEventsLog(const std::string& function_name,
+                   std::initializer_list<StringPair> input_pairs,
+                   const std::string& output_json = "");
 
 // Get time since test start in microseconds
 uint64_t mockEventsGetTimeSinceStart();
