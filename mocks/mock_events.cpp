@@ -1,4 +1,5 @@
 #include "mock_events.h"
+#include <sstream>
 
 // Global event log
 std::vector<MockEvent> g_mock_events;
@@ -34,6 +35,53 @@ void mockEventsLog(const std::string& function_name,
     MockEvent event(function_name, input_json, output_json);
     event.complete();
     g_mock_events.push_back(event);
+}
+
+// Template helper to build JSON from pairs
+template<typename T>
+static std::string buildJson(std::initializer_list<JsonPair<T>> pairs) {
+    std::ostringstream oss;
+    oss << "{";
+    bool first = true;
+    for (const auto& pair : pairs) {
+        if (!first) oss << ", ";
+        oss << R"(")" << pair.key << R"(": )" << pair.value;
+        first = false;
+    }
+    oss << "}";
+    return oss.str();
+}
+
+// JSON builder implementations
+std::string mockJsonBuild(std::initializer_list<JsonPair<int>> pairs) {
+    return buildJson(pairs);
+}
+
+std::string mockJsonBuild(std::initializer_list<JsonPair<uint32_t>> pairs) {
+    return buildJson(pairs);
+}
+
+std::string mockJsonBuild(std::initializer_list<JsonPair<uint64_t>> pairs) {
+    return buildJson(pairs);
+}
+
+// Convenient logging functions
+void mockEventsLogInt(const std::string& function_name,
+                      std::initializer_list<JsonPair<int>> input_pairs,
+                      const std::string& output_json) {
+    mockEventsLog(function_name, mockJsonBuild(input_pairs), output_json);
+}
+
+void mockEventsLogU32(const std::string& function_name,
+                      std::initializer_list<JsonPair<uint32_t>> input_pairs,
+                      const std::string& output_json) {
+    mockEventsLog(function_name, mockJsonBuild(input_pairs), output_json);
+}
+
+void mockEventsLogU64(const std::string& function_name,
+                      std::initializer_list<JsonPair<uint64_t>> input_pairs,
+                      const std::string& output_json) {
+    mockEventsLog(function_name, mockJsonBuild(input_pairs), output_json);
 }
 
 uint64_t mockEventsGetTimeSinceStart() {

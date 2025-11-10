@@ -15,22 +15,25 @@
 
 // Initialize LED GPIO pin for blinking
 void ledBlinkInit() {
-    gpio_config_t io_conf = {};
-    io_conf.intr_type = GPIO_INTR_DISABLE;
-    io_conf.mode = GPIO_MODE_OUTPUT;
-    io_conf.pin_bit_mask = (1ULL << LED_GPIO_PIN);
-    io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
-    io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
+    gpio_config_t io_conf = {
+        GPIO_INTR_DISABLE,
+        GPIO_MODE_OUTPUT,
+        (1ULL << LED_GPIO_PIN),
+        GPIO_PULLDOWN_DISABLE,
+        GPIO_PULLUP_DISABLE
+    };
     gpio_config(&io_conf);
 }
 
 // Perform one LED blink cycle (on then off)
 void ledBlinkCycle() {
+    const gpio_num_t led_pin = static_cast<gpio_num_t>(LED_GPIO_PIN);
+
     // Turn LED on
-    gpio_set_level(static_cast<gpio_num_t>(LED_GPIO_PIN), 1);
+    gpio_set_level(led_pin, 1);
     vTaskDelay(LED_ON_TIME_MS / portTICK_PERIOD_MS);
 
     // Turn LED off
-    gpio_set_level(static_cast<gpio_num_t>(LED_GPIO_PIN), 0);
+    gpio_set_level(led_pin, 0);
     vTaskDelay(LED_OFF_TIME_MS / portTICK_PERIOD_MS);
 }
