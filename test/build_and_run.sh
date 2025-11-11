@@ -11,6 +11,8 @@ echo ""
 echo "Running tests..."
 echo "================="
 ./test_led_blink
+echo ""
+./test_esc_controller
 
 echo ""
 echo "Test build and execution complete!"
