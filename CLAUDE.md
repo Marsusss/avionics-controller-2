@@ -41,15 +41,14 @@ project-root/
 
 - **Test Coverage**: Every function (or nearly every function) should have corresponding tests
 - **Mirror Structure**: Test folder structure mirrors the main project structure
-- **No Framework**: Tests are pure compiled C++ scripts
+- **Simple Framework**: Lightweight macros in `test/test_framework.h` (TEST, ASSERT_EQ, ASSERT_CONTAINS, etc.)
 - **Board Independence**: All board-dependent functions are mocked
-- **Mock Logging**: Most/all mocks write to a shared `vector<MockEvent>` containing:
-  - Function identifier
-  - Timing information
-  - Input values
-  - Output values
+- **Mock Logging**: Mocks write to `vector<MockEvent>` with:
+  - Function name and timestamps (start/end/delta)
+  - Input/output as JSON strings (built from string pairs)
+  - Example: `mockEventsLog("func", {{"key", "value"}}, "{}")`
 
-This approach enables detailed testing and development without physical hardware.
+Tests compile as native C++ (no ESP-IDF needed) for fast iteration.
 
 ## Components
 
@@ -120,24 +119,21 @@ The ESP32-S3 communicates with the main processor via UART. Protocol details to 
 2. Install ESP-IDF following official documentation
 3. Configure ESP-IDF environment variables
 4. Build and flash to hardware: `idf.py build flash monitor`
-5. Build and run tests: (command TBD during test infrastructure setup)
-
-### Development Without Hardware
-The mock system allows full development and testing without physical hardware. The mock event logging system provides verification of timing, sequencing, and parameter correctness.
+5. Build and run tests: `cd test && ./build_and_run.sh`
 
 ## CI/CD Pipeline
 
-GitHub Actions pipeline automatically:
-- Compiles the project
-- Runs all tests
-- Reports test results
+GitHub Actions (Ubuntu 24.04) runs on every push/PR:
+- Installs build tools (cmake, g++)
+- Compiles and runs tests
+- Reports results in workflow logs
 
 ## Short-Term Plan
 
 - [x] Refine CLAUDE.md
-- [ ] Build minimal ESP-IDF project with LED on/off
-- [ ] Build minimal custom test script and mock infrastructure
-- [ ] Build minimal CI pipeline with package installation
+- [x] Build minimal ESP-IDF project with LED on/off
+- [x] Build minimal custom test script and mock infrastructure
+- [x] Build minimal CI pipeline with package installation
 - [ ] Implement ESCController
 - [ ] Test ESCController
 - [ ] Implement SensorController
