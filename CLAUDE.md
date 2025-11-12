@@ -82,6 +82,7 @@ Efficiency is the number one priority:
 
 - **Compile-Time Constants**: Prioritize compile-time constants over preprocessor macros
 - **Iterative Complexity**: Start with simple solutions, gradually develop more complex solutions through iterations
+- **Hard Failures Over Silent Errors**: Prefer crashes over silent failures. If something is wrong, we want to know immediately. No bounds checking on array access - let it crash and reveal the bug.
 - **Appropriate Error Handling**: Use error handling where needed, but default error mechanisms suffice when custom handling isn't required
 
 ### Coding Style
