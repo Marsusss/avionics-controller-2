@@ -10,24 +10,40 @@ TEST(testESCControllerInit) {
 
     controller.init();
 
-    // Should configure 4 RMT channels (one per ESC)
-    int config_count = 0;
+    // Should have: 4x rmt_new_tx_channel, 4x rmt_enable, 4x create_throttle_encoder, 4x rmt_transmit
+    int channel_count = 0;
+    int enable_count = 0;
+    int encoder_count = 0;
     int transmit_count = 0;
+
     for (const auto& event : g_mock_events) {
-        if (event.function_name == "rmt_config_tx_channel") config_count++;
-        if (event.function_name == "rmt_transmit_pulse") transmit_count++;
+        if (event.function_name == "rmt_new_tx_channel") channel_count++;
+        if (event.function_name == "rmt_enable") enable_count++;
+        if (event.function_name == "create_throttle_encoder") encoder_count++;
+        if (event.function_name == "rmt_transmit") transmit_count++;
     }
 
-    ASSERT_EQ(4, config_count);
-    ASSERT_EQ(4, transmit_count);  // Initial throttle to 0
+    ASSERT_EQ(4, channel_count);
+    ASSERT_EQ(4, enable_count);
+    ASSERT_EQ(4, encoder_count);
+    ASSERT_EQ(4, transmit_count);
 
-    // Verify first ESC configuration
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("gpio_pin": 1)");
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("channel": 0)");
+    // Verify first channel configuration (first event should be rmt_new_tx_channel for GPIO 1)
+    ASSERT_EQ("rmt_new_tx_channel", g_mock_events[0].function_name);
+    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("gpio_num": 1)");
     ASSERT_CONTAINS(g_mock_events[0].input_json, R"("resolution_hz": 1000000)");
+    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("mem_block_symbols": 64)");
 
-    // Verify initial throttle pulse (0% = 1000us)
-    ASSERT_CONTAINS(g_mock_events[1].input_json, R"("pulse_width_us": 1000)");
+    // Verify infinite loop transmission (loop_count = -1)
+    bool found_infinite_loop = false;
+    for (const auto& event : g_mock_events) {
+        if (event.function_name == "rmt_transmit" &&
+            event.input_json.find(R"("loop_count": -1)") != std::string::npos) {
+            found_infinite_loop = true;
+            break;
+        }
+    }
+    ASSERT_EQ(true, found_infinite_loop);
 }
 
 TEST(testSetSingleThrottle) {
@@ -40,12 +56,11 @@ TEST(testSetSingleThrottle) {
     // Set motor 0 to 50% (throttle = 500)
     controller.setThrottle(0, 500);
 
-    ASSERT_EQ(1, static_cast<int>(g_mock_events.size()));
-    ASSERT_EQ("rmt_transmit_pulse", g_mock_events[0].function_name);
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("channel": 0)");
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("pulse_width_us": 1500)");  // 1000 + 500
+    // With encoder-based approach, setThrottle generates NO mock events
+    // It only updates the volatile variable
+    ASSERT_EQ(0, static_cast<int>(g_mock_events.size()));
 
-    // Verify throttle is stored
+    // Verify throttle is stored (should be 500)
     ASSERT_EQ(500, controller.getThrottle(0));
 }
 
@@ -56,21 +71,18 @@ TEST(testSetAllThrottle) {
     controller.init();
     mockEventsClear();
 
-    // Set all motors to 75% (throttle = 750)
-    controller.setAllThrottle(750);
+    // Set all motors to different throttle values using an array
+    uint16_t throttles[4] = {250, 500, 750, 1000};
+    controller.setAllThrottle(throttles);
 
-    ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
+    // With encoder-based approach, setAllThrottle generates NO mock events
+    ASSERT_EQ(0, static_cast<int>(g_mock_events.size()));
 
-    // Verify all 4 transmissions
-    for (int i = 0; i < 4; i++) {
-        ASSERT_EQ("rmt_transmit_pulse", g_mock_events[i].function_name);
-        ASSERT_CONTAINS(g_mock_events[i].input_json, R"("pulse_width_us": 1750)");  // 1000 + 750
-    }
-
-    // Verify all throttles are stored
-    for (int i = 0; i < 4; i++) {
-        ASSERT_EQ(750, controller.getThrottle(i));
-    }
+    // Verify all throttles are stored correctly
+    ASSERT_EQ(250, controller.getThrottle(0));
+    ASSERT_EQ(500, controller.getThrottle(1));
+    ASSERT_EQ(750, controller.getThrottle(2));
+    ASSERT_EQ(1000, controller.getThrottle(3));
 }
 
 TEST(testThrottleClamping) {
@@ -83,8 +95,10 @@ TEST(testThrottleClamping) {
     // Try to set throttle above maximum (should clamp to 1000)
     controller.setThrottle(0, 1500);
 
-    ASSERT_EQ("rmt_transmit_pulse", g_mock_events[0].function_name);
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("pulse_width_us": 2000)");  // 1000 + 1000 (clamped)
+    // No mock events (encoder-based approach)
+    ASSERT_EQ(0, static_cast<int>(g_mock_events.size()));
+
+    // Should be clamped to 1000
     ASSERT_EQ(1000, controller.getThrottle(0));
 }
 
