@@ -30,12 +30,11 @@ int rmt_enable(rmt_channel_handle_t channel) {
     return ESP_OK;
 }
 
-int create_throttle_encoder(volatile uint16_t *pulse_ptr, rmt_encoder_handle_t *ret_encoder) {
-    // Create a unique encoder handle (simplified - just store the pointer value)
+int rmt_new_copy_encoder(const rmt_copy_encoder_config_t *config, rmt_encoder_handle_t *ret_encoder) {
+    // Create a unique encoder handle
     *ret_encoder = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
 
-    mockEventsLog("create_throttle_encoder", {
-        {"pulse_ptr", std::to_string(reinterpret_cast<intptr_t>(pulse_ptr))},
+    mockEventsLog("rmt_new_copy_encoder", {
         {"encoder_handle", std::to_string(reinterpret_cast<intptr_t>(*ret_encoder))}
     }, R"({"return": 0})");
 
@@ -44,9 +43,25 @@ int create_throttle_encoder(volatile uint16_t *pulse_ptr, rmt_encoder_handle_t *
 
 int rmt_transmit(rmt_channel_handle_t channel, rmt_encoder_handle_t encoder,
                  const void *payload, size_t payload_size, const rmt_transmit_config_t *config) {
+    // Extract symbol data from payload (if present)
+    std::string symbol_data = "null";
+    if (payload != nullptr && payload_size >= sizeof(rmt_symbol_word_t)) {
+        const rmt_symbol_word_t *symbol = static_cast<const rmt_symbol_word_t*>(payload);
+
+        // Build JSON representation of symbol
+        symbol_data = "{";
+        symbol_data += "\"duration0\": " + std::to_string(symbol->duration0) + ", ";
+        symbol_data += "\"level0\": " + std::to_string(symbol->level0) + ", ";
+        symbol_data += "\"duration1\": " + std::to_string(symbol->duration1) + ", ";
+        symbol_data += "\"level1\": " + std::to_string(symbol->level1);
+        symbol_data += "}";
+    }
+
     mockEventsLog("rmt_transmit", {
         {"channel", std::to_string(reinterpret_cast<intptr_t>(channel))},
         {"encoder", std::to_string(reinterpret_cast<intptr_t>(encoder))},
+        {"payload_size", std::to_string(payload_size)},
+        {"symbol", symbol_data},
         {"loop_count", std::to_string(config->loop_count)},
         {"eot_level", std::to_string(config->flags.eot_level)}
     }, R"({"return": 0})");
