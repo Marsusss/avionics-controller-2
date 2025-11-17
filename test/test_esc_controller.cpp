@@ -39,23 +39,6 @@ TEST(testESCControllerInit) {
     ASSERT_EQ(0, controller.getNextActionTime());
 }
 
-TEST(testSetSingleThrottle) {
-    mockEventsClear();
-    ESCController controller;
-
-    controller.init();
-    mockEventsClear();  // Clear init events
-
-    // Set motor 0 to 50% (throttle = 500)
-    controller.setThrottle(0, 500);
-
-    // setThrottle generates NO mock events - just updates internal state
-    ASSERT_EQ(0, static_cast<int>(g_mock_events.size()));
-
-    // Verify throttle is stored (should be 500)
-    ASSERT_EQ(500, controller.getThrottle(0));
-}
-
 TEST(testSetAllThrottle) {
     mockEventsClear();
     ESCController controller;
@@ -75,23 +58,6 @@ TEST(testSetAllThrottle) {
     ASSERT_EQ(500, controller.getThrottle(1));
     ASSERT_EQ(750, controller.getThrottle(2));
     ASSERT_EQ(1000, controller.getThrottle(3));
-}
-
-TEST(testThrottleClamping) {
-    mockEventsClear();
-    ESCController controller;
-
-    controller.init();
-    mockEventsClear();
-
-    // Try to set throttle above maximum (should clamp to 1000)
-    controller.setThrottle(0, 1500);
-
-    // No mock events
-    ASSERT_EQ(0, static_cast<int>(g_mock_events.size()));
-
-    // Should be clamped to 1000
-    ASSERT_EQ(1000, controller.getThrottle(0));
 }
 
 TEST(testPerformScheduledAction) {
@@ -126,24 +92,23 @@ TEST(testPerformScheduledAction) {
         }
     }
 
-    // Verify symbol data for each motor
-    // Motor 0: 0% throttle = 1000us high, 19000us low
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("duration0": 1000)");
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("level0": 1)");
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("duration1": 19000)");
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("level1": 0)");
+    // Verify symbol data for each motor using array of expected values
+    // Format: {duration0 (high pulse), duration1 (low pulse)}
+    uint16_t expected_symbols[4][2] = {
+        {1000, 19000},  // Motor 0: 0% throttle = 1000us high, 19000us low
+        {1500, 18500},  // Motor 1: 50% throttle = 1500us high, 18500us low
+        {1750, 18250},  // Motor 2: 75% throttle = 1750us high, 18250us low
+        {2000, 18000}   // Motor 3: 100% throttle = 2000us high, 18000us low
+    };
 
-    // Motor 1: 50% throttle = 1500us high, 18500us low
-    ASSERT_CONTAINS(g_mock_events[1].input_json, R"("duration0": 1500)");
-    ASSERT_CONTAINS(g_mock_events[1].input_json, R"("duration1": 18500)");
-
-    // Motor 2: 75% throttle = 1750us high, 18250us low
-    ASSERT_CONTAINS(g_mock_events[2].input_json, R"("duration0": 1750)");
-    ASSERT_CONTAINS(g_mock_events[2].input_json, R"("duration1": 18250)");
-
-    // Motor 3: 100% throttle = 2000us high, 18000us low
-    ASSERT_CONTAINS(g_mock_events[3].input_json, R"("duration0": 2000)");
-    ASSERT_CONTAINS(g_mock_events[3].input_json, R"("duration1": 18000)");
+    for (int i = 0; i < 4; i++) {
+        ASSERT_CONTAINS(g_mock_events[i].input_json,
+                        ("\"duration0\": " + std::to_string(expected_symbols[i][0])).c_str());
+        ASSERT_CONTAINS(g_mock_events[i].input_json, R"("level0": 1)");
+        ASSERT_CONTAINS(g_mock_events[i].input_json,
+                        ("\"duration1\": " + std::to_string(expected_symbols[i][1])).c_str());
+        ASSERT_CONTAINS(g_mock_events[i].input_json, R"("level1": 0)");
+    }
 
     // Verify scheduler timing is updated (should add 20000us to previous time)
     ASSERT_EQ(initial_time + ESC_PERIOD_US, controller.getNextActionTime());
@@ -158,19 +123,12 @@ TEST(testSchedulerIntegration) {
     // Initial time should be 0 (trigger immediately)
     ASSERT_EQ(0, controller.getNextActionTime());
 
-    // First scheduled action
-    controller.performScheduledAction();
-    ASSERT_EQ(ESC_PERIOD_US, controller.getNextActionTime());  // 0 + 20000
+    // Verify consistent 20ms timing intervals over multiple cycles
+    for (int i = 1; i <= 3; i++) {
+        controller.performScheduledAction();
+        ASSERT_EQ(i * ESC_PERIOD_US, controller.getNextActionTime());
+    }
 
-    // Second scheduled action
-    controller.performScheduledAction();
-    ASSERT_EQ(2 * ESC_PERIOD_US, controller.getNextActionTime());  // 20000 + 20000
-
-    // Third scheduled action
-    controller.performScheduledAction();
-    ASSERT_EQ(3 * ESC_PERIOD_US, controller.getNextActionTime());  // 40000 + 20000
-
-    // Verify consistent 20ms timing intervals
     mockEventsClear();
 }
 
@@ -179,9 +137,7 @@ int main() {
     std::cout << "=============================" << std::endl;
 
     RUN_TEST(testESCControllerInit);
-    RUN_TEST(testSetSingleThrottle);
     RUN_TEST(testSetAllThrottle);
-    RUN_TEST(testThrottleClamping);
     RUN_TEST(testPerformScheduledAction);
     RUN_TEST(testSchedulerIntegration);
 

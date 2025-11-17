@@ -1,5 +1,6 @@
 #include "ESCController.h"
 #include "../../config.h"
+#include <cassert>
 
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_rmt.h"
@@ -74,8 +75,9 @@ void ESCController::performScheduledAction() {
 }
 
 void ESCController::setThrottle(uint8_t esc_index, uint16_t throttle) {
-    // No bounds checking - intentional hard failure on bad index
-    if (throttle > 1000) throttle = 1000;
+    // No bounds checking on esc_index - intentional hard failure on bad index
+    // Throttle MUST be in valid range [0, 1000] - hard failure otherwise
+    assert(throttle <= 1000 && "Throttle value must be <= 1000");
 
     // Just update the pulse width variable
     // Next scheduled transmission will use this new value
