@@ -4,26 +4,28 @@
 #include <cstdint>
 #include "../../config.h"  // For NUM_ESCS and ESC timing constants
 
-// Forward declarations for RMT types
-typedef void* rmt_channel_handle_t;
-typedef void* rmt_encoder_handle_t;
+// Forward declarations for MCPWM types
+typedef void* mcpwm_timer_handle_t;
+typedef void* mcpwm_oper_handle_t;
+typedef void* mcpwm_cmpr_handle_t;
+typedef void* mcpwm_gen_handle_t;
 
 // Individual ESC representation
 struct ESC {
     uint8_t gpio_pin;               // GPIO pin number
-    rmt_channel_handle_t channel;   // RMT channel handle
-    rmt_encoder_handle_t encoder;   // Copy encoder for transmission
+    mcpwm_oper_handle_t oper;       // MCPWM operator handle
+    mcpwm_cmpr_handle_t cmpr;       // MCPWM comparator handle (controls pulse width)
+    mcpwm_gen_handle_t gen;         // MCPWM generator handle (outputs PWM)
     uint16_t pulse_us;              // Current pulse width in microseconds
-                                    // No longer volatile - scheduler-driven, not ISR
 };
 
 class ESCController {
 public:
-    // Initialize all ESCs and configure RMT channels (scheduler-driven, no ISR)
+    // Initialize all ESCs and configure MCPWM (hardware runs continuously)
     void init();
 
     // Set throttle for a specific ESC (0-1000 = 0.0%-100.0%)
-    // Updates take effect on next scheduled transmission
+    // Updates hardware immediately - no scheduler needed!
     // NOTE: No bounds checking - will crash on invalid index (intentional)
     void setThrottle(uint8_t esc_index, uint16_t throttle);
 
@@ -36,20 +38,12 @@ public:
     // NOTE: No bounds checking - will crash on invalid index (intentional)
     uint16_t getThrottle(uint8_t esc_index) const;
 
-    // Scheduler interface: transmit current pulse values to all ESCs
-    // Should be called by scheduler when time >= time_of_next_required_action_us
-    // Updates time_of_next_required_action_us to next cycle
-    void performScheduledAction();
-
-    // Scheduler interface: get timestamp for next required action
-    uint64_t getNextActionTime() const { return time_of_next_required_action_us; }
-
 private:
     // Convert throttle (0-1000) to pulse width in microseconds
     uint16_t throttleToPulseUs(uint16_t throttle) const;
 
-    // Timestamp (in microseconds) when next transmission should occur
-    uint64_t time_of_next_required_action_us;
+    // Shared MCPWM timer for all ESCs (all run at same 50Hz frequency)
+    mcpwm_timer_handle_t timer;
 };
 
 #endif // ESC_CONTROLLER_H

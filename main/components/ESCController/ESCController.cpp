@@ -3,76 +3,72 @@
 #include <cassert>
 
 #ifdef TESTING_MODE
-#include "../../../mocks/mock_rmt.h"
+#include "../../../mocks/mock_mcpwm.h"
 #else
-#include "driver/rmt_tx.h"
-#include "driver/rmt_encoder.h"
-#include "esp_timer.h"  // For esp_timer_get_time()
+#include "driver/mcpwm_prelude.h"
 #endif
 
 // ESC array - compile-time fixed size, initialized in init()
 static ESC escs[NUM_ESCS];
 
 void ESCController::init() {
+    // Create shared timer for all ESCs (50Hz period = 20000us)
+    mcpwm_timer_config_t timer_config = {
+        .group_id = 0,
+        .clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT,
+        .resolution_hz = ESC_TIMER_RESOLUTION_HZ,  // 1MHz resolution (1us per tick)
+        .count_mode = MCPWM_TIMER_COUNT_MODE_UP,
+        .period_ticks = ESC_PERIOD_US,             // 20000 ticks = 20ms period
+        .flags = {}
+    };
+    mcpwm_new_timer(&timer_config, &timer);
+
+    // Configure each ESC with its own operator, comparator, and generator
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
-        // Initialize ESC data (GPIO, initial throttle)
+        // Initialize ESC data
         escs[i].gpio_pin = ESC_GPIO_PINS[i];
         escs[i].pulse_us = ESC_THROTTLE_MIN_US;
-        escs[i].channel = nullptr;
-        escs[i].encoder = nullptr;
 
-        // Configure RMT TX channel for this ESC
-        rmt_tx_channel_config_t tx_config = {
-            .gpio_num = static_cast<gpio_num_t>(escs[i].gpio_pin),
-            .clk_src = RMT_CLK_SRC_DEFAULT,
-            .resolution_hz = ESC_RMT_RESOLUTION_HZ,
-            .mem_block_symbols = 64,         // Memory block size (plenty for 1 symbol)
-            .trans_queue_depth = 4,          // Transaction queue depth
+        // Create operator for this ESC
+        mcpwm_operator_config_t oper_config = {
+            .group_id = 0,  // Same group as timer
+            .flags = {}
+        };
+        mcpwm_new_operator(&oper_config, &escs[i].oper);
+
+        // Connect operator to timer
+        mcpwm_operator_connect_timer(escs[i].oper, timer);
+
+        // Create comparator for pulse width control
+        mcpwm_comparator_config_t cmpr_config = {
             .flags = {
-                .invert_out = 0,
-                .with_dma = 0,              // No DMA needed for tiny data
-                .io_loop_back = 0,
-                .io_od_mode = 0
+                .update_cmp_on_tez = true  // Update compare value on timer zero
             }
         };
-        rmt_new_tx_channel(&tx_config, &escs[i].channel);
-        rmt_enable(escs[i].channel);
+        mcpwm_new_comparator(escs[i].oper, &cmpr_config, &escs[i].cmpr);
 
-        // Create copy encoder (standard ESP-IDF encoder that copies payload bytes to RMT FIFO)
-        rmt_copy_encoder_config_t copy_encoder_config = {};
-        rmt_new_copy_encoder(&copy_encoder_config, &escs[i].encoder);
+        // Set initial compare value (0% throttle)
+        mcpwm_comparator_set_compare_value(escs[i].cmpr, ESC_THROTTLE_MIN_US);
+
+        // Create generator attached to this operator
+        mcpwm_generator_config_t gen_config = {
+            .gen_gpio_num = escs[i].gpio_pin,
+            .flags = {}
+        };
+        mcpwm_new_generator(escs[i].oper, &gen_config, &escs[i].gen);
+
+        // Set generator actions:
+        // - Set HIGH on timer empty (start of period)
+        // - Set LOW on compare match (pulse width reached)
+        mcpwm_generator_set_action_on_timer_event(escs[i].gen,
+            MCPWM_GEN_TIMER_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, MCPWM_TIMER_EVENT_EMPTY, MCPWM_GEN_ACTION_HIGH));
+        mcpwm_generator_set_action_on_compare_event(escs[i].gen,
+            MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, escs[i].cmpr, MCPWM_GEN_ACTION_LOW));
     }
 
-    // Initialize scheduler timing - trigger immediately on first call
-    time_of_next_required_action_us = 0;
-}
-
-void ESCController::performScheduledAction() {
-    // Transmit current pulse values to all ESCs
-    for (uint8_t i = 0; i < NUM_ESCS; i++) {
-        // Build RMT symbol: HIGH for pulse_us, LOW for remainder of period
-        rmt_symbol_word_t symbol = {
-            .duration0 = escs[i].pulse_us,                  // High duration (1000-2000us)
-            .level0 = 1,                                    // High level
-            .duration1 = ESC_PERIOD_US - escs[i].pulse_us,  // Low duration (rest of 20ms)
-            .level1 = 0                                     // Low level
-        };
-
-        // Transmit symbol once (no loop, scheduler will call us again)
-        rmt_transmit_config_t transmit_config = {
-            .loop_count = 0,                // 0 = transmit once (not infinite)
-            .flags = {
-                .eot_level = 0,
-                .queue_nonblocking = 0
-            }
-        };
-
-        // Copy encoder will copy symbol bytes to RMT hardware FIFO
-        rmt_transmit(escs[i].channel, escs[i].encoder, &symbol, sizeof(symbol), &transmit_config);
-    }
-
-    // Update scheduler timing - add one full cycle period
-    time_of_next_required_action_us += ESC_PERIOD_US;
+    // Enable and start timer - hardware now runs continuously!
+    mcpwm_timer_enable(timer);
+    mcpwm_timer_start_stop(timer, MCPWM_TIMER_START_NO_STOP);
 }
 
 void ESCController::setThrottle(uint8_t esc_index, uint16_t throttle) {
@@ -80,9 +76,9 @@ void ESCController::setThrottle(uint8_t esc_index, uint16_t throttle) {
     // Throttle MUST be in valid range [0, 1000] - hard failure otherwise
     assert(throttle <= 1000 && "Throttle value must be <= 1000");
 
-    // Just update the pulse width variable
-    // Next scheduled transmission will use this new value
+    // Update pulse width and comparator value - takes effect immediately!
     escs[esc_index].pulse_us = throttleToPulseUs(throttle);
+    mcpwm_comparator_set_compare_value(escs[esc_index].cmpr, escs[esc_index].pulse_us);
 }
 
 void ESCController::setAllThrottle(const uint16_t (&throttles)[NUM_ESCS]) {
