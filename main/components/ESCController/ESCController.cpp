@@ -10,16 +10,21 @@
 #include "esp_timer.h"  // For esp_timer_get_time()
 #endif
 
-// ESC array - compile-time fixed size
-static ESC escs[NUM_ESCS] = {
-    {"M1", ESC_GPIO_PINS[0], nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 1, initial 0% throttle
-    {"M2", ESC_GPIO_PINS[1], nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 2, initial 0% throttle
-    {"M3", ESC_GPIO_PINS[2], nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 3, initial 0% throttle
-    {"M4", ESC_GPIO_PINS[3], nullptr, nullptr, ESC_THROTTLE_MIN_US}    // Motor 4, initial 0% throttle
-};
+// ESC array - compile-time fixed size, initialized in init()
+static ESC escs[NUM_ESCS];
 
 void ESCController::init() {
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
+        // Initialize ESC data (name, GPIO, initial throttle)
+        // Motor names: M1, M2, ..., M8 (supports up to 8 motors)
+        escs[i].name[0] = 'M';
+        escs[i].name[1] = '1' + i;  // '1' + 0 = '1', '1' + 1 = '2', etc.
+        escs[i].name[2] = '\0';
+        escs[i].gpio_pin = ESC_GPIO_PINS[i];
+        escs[i].pulse_us = ESC_THROTTLE_MIN_US;
+        escs[i].channel = nullptr;
+        escs[i].encoder = nullptr;
+
         // Configure RMT TX channel for this ESC
         rmt_tx_channel_config_t tx_config = {
             .gpio_num = static_cast<gpio_num_t>(escs[i].gpio_pin),
