@@ -12,10 +12,10 @@
 
 // ESC array - compile-time fixed size
 static ESC escs[NUM_ESCS] = {
-    {"M1", 1, nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 1: GPIO 1, initial 0% throttle
-    {"M2", 2, nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 2: GPIO 2, initial 0% throttle
-    {"M3", 3, nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 3: GPIO 3, initial 0% throttle
-    {"M4", 4, nullptr, nullptr, ESC_THROTTLE_MIN_US}    // Motor 4: GPIO 4, initial 0% throttle
+    {"M1", ESC_GPIO_PINS[0], nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 1, initial 0% throttle
+    {"M2", ESC_GPIO_PINS[1], nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 2, initial 0% throttle
+    {"M3", ESC_GPIO_PINS[2], nullptr, nullptr, ESC_THROTTLE_MIN_US},   // Motor 3, initial 0% throttle
+    {"M4", ESC_GPIO_PINS[3], nullptr, nullptr, ESC_THROTTLE_MIN_US}    // Motor 4, initial 0% throttle
 };
 
 void ESCController::init() {

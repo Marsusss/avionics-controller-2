@@ -11,6 +11,9 @@ constexpr uint32_t LED_OFF_TIME_MS = 2000;  // LED off duration in milliseconds
 // ESC Configuration
 constexpr uint8_t NUM_ESCS = 4;  // Quadcopter has 4 motors
 
+// ESC GPIO Pin Assignments
+constexpr uint8_t ESC_GPIO_PINS[NUM_ESCS] = {1, 2, 3, 4};  // Motor 1-4 GPIO pins
+
 // ESC Timing Parameters
 constexpr uint16_t ESC_THROTTLE_MIN_US = 1000;     // 0% throttle pulse width
 constexpr uint16_t ESC_THROTTLE_MAX_US = 2000;     // 100% throttle pulse width

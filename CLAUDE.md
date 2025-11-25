@@ -47,6 +47,10 @@ project-root/
   - Function name and timestamps (start/end/delta)
   - Input/output as JSON strings (built from string pairs)
   - Example: `mockEventsLog("func", {{"key", "value"}}, "{}")`
+- **Compact Style**: Prefer concise, data-driven tests over repetitive code
+  - Remove redundant tests when coverage overlaps
+  - Use loops and arrays instead of repetition
+  - Avoid unnecessary code explosion while maintaining comprehensive coverage
 
 Tests compile as native C++ (no ESP-IDF needed) for fast iteration.
 
