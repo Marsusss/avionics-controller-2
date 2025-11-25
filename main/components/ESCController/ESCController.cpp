@@ -15,11 +15,7 @@ static ESC escs[NUM_ESCS];
 
 void ESCController::init() {
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
-        // Initialize ESC data (name, GPIO, initial throttle)
-        // Motor names: M1, M2, ..., M8 (supports up to 8 motors)
-        escs[i].name[0] = 'M';
-        escs[i].name[1] = '1' + i;  // '1' + 0 = '1', '1' + 1 = '2', etc.
-        escs[i].name[2] = '\0';
+        // Initialize ESC data (GPIO, initial throttle)
         escs[i].gpio_pin = ESC_GPIO_PINS[i];
         escs[i].pulse_us = ESC_THROTTLE_MIN_US;
         escs[i].channel = nullptr;

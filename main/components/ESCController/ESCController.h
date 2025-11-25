@@ -10,7 +10,6 @@ typedef void* rmt_encoder_handle_t;
 
 // Individual ESC representation
 struct ESC {
-    char name[4];                   // 3 chars + null terminator (e.g., "M1")
     uint8_t gpio_pin;               // GPIO pin number
     rmt_channel_handle_t channel;   // RMT channel handle
     rmt_encoder_handle_t encoder;   // Copy encoder for transmission
