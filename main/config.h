@@ -23,9 +23,9 @@ constexpr uint32_t ESC_TIMER_RESOLUTION_HZ = 20000000; // 20MHz (0.05us per tick
 
 // ESC Derived Constants (computed at compile time)
 constexpr uint16_t ESC_THROTTLE_RANGE_US = ESC_THROTTLE_MAX_US - ESC_THROTTLE_MIN_US;
-constexpr uint32_t ESC_THROTTLE_MIN_TICKS = ESC_THROTTLE_MIN_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);  // 20000 ticks
-constexpr uint32_t ESC_THROTTLE_MAX_TICKS = ESC_THROTTLE_MAX_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);  // 40000 ticks
+constexpr uint16_t ESC_THROTTLE_MIN_TICKS = ESC_THROTTLE_MIN_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);  // 20000 ticks
+constexpr uint16_t ESC_THROTTLE_MAX_TICKS = ESC_THROTTLE_MAX_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);  // 40000 ticks
 constexpr uint32_t ESC_PERIOD_TICKS = ESC_PERIOD_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);              // 400000 ticks
-constexpr uint32_t ESC_THROTTLE_RANGE = 20000;        // Throttle range: 0-20000 (0.005% resolution)
+constexpr uint16_t ESC_THROTTLE_RANGE = 20000;        // Throttle range: 0-20000 (0.005% resolution)
 
 #endif // CONFIG_H
