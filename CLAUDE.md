@@ -57,7 +57,7 @@ Tests compile as native C++ (no ESP-IDF needed) for fast iteration.
 ## Components
 
 ### ESCController
-Responsible for setting ESC speeds using RMT TX peripheral.
+Controls ESC speeds using MCPWM peripheral. MCPWM chosen over RMT TX for motor control (purpose-built hardware, frees RMT for sensors, 12 outputs vs 4).
 
 ### SensorController
 Controls ultrasound sensors. All sensors triggered simultaneously through RMT TX, readings captured through RMT RX.
