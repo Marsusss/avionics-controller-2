@@ -16,12 +16,16 @@ static_assert(NUM_ESCS <= 8, "Maximum 8 ESCs supported (M1-M8)");
 constexpr uint8_t ESC_GPIO_PINS[NUM_ESCS] = {1, 2, 3, 4};  // GPIO pins for each motor
 
 // ESC Timing Parameters
-constexpr uint16_t ESC_THROTTLE_MIN_US = 1000;      // 0% throttle pulse width
-constexpr uint16_t ESC_THROTTLE_MAX_US = 2000;      // 100% throttle pulse width
-constexpr uint16_t ESC_PERIOD_US = 20000;           // 50Hz period (20ms)
-constexpr uint32_t ESC_TIMER_RESOLUTION_HZ = 1000000; // 1MHz tick resolution (1us per tick)
+constexpr uint16_t ESC_THROTTLE_MIN_US = 1000;        // 0% throttle pulse width (1ms)
+constexpr uint16_t ESC_THROTTLE_MAX_US = 2000;        // 100% throttle pulse width (2ms)
+constexpr uint16_t ESC_PERIOD_US = 20000;             // 50Hz period (20ms)
+constexpr uint32_t ESC_TIMER_RESOLUTION_HZ = 20000000; // 20MHz (0.05us per tick)
 
 // ESC Derived Constants (computed at compile time)
 constexpr uint16_t ESC_THROTTLE_RANGE_US = ESC_THROTTLE_MAX_US - ESC_THROTTLE_MIN_US;
+constexpr uint32_t ESC_THROTTLE_MIN_TICKS = ESC_THROTTLE_MIN_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);  // 20000 ticks
+constexpr uint32_t ESC_THROTTLE_MAX_TICKS = ESC_THROTTLE_MAX_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);  // 40000 ticks
+constexpr uint32_t ESC_PERIOD_TICKS = ESC_PERIOD_US * (ESC_TIMER_RESOLUTION_HZ / 1000000);              // 400000 ticks
+constexpr uint32_t ESC_THROTTLE_RANGE = 20000;        // Throttle range: 0-20000 (0.005% resolution)
 
 #endif // CONFIG_H
