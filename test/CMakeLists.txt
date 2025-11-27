@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(esp32_drone_tests CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Mock sources
@@ -10,6 +10,7 @@ set(MOCK_SOURCES
     ../mocks/mock_gpio.cpp
     ../mocks/mock_freertos.cpp
     ../mocks/mock_rmt.cpp
+    ../mocks/mock_mcpwm.cpp
 )
 
 # Main sources (excluding app_main which has the infinite loop)
