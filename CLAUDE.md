@@ -139,8 +139,8 @@ GitHub Actions (Ubuntu 24.04) runs on every push/PR:
 - [x] Build minimal ESP-IDF project with LED on/off
 - [x] Build minimal custom test script and mock infrastructure
 - [x] Build minimal CI pipeline with package installation
-- [ ] Implement ESCController
-- [ ] Test ESCController
+- [x] Implement ESCController
+- [x] Test ESCController
 - [ ] Implement SensorController
 - [ ] Test SensorController
 - [ ] Implement GyroscopeReader
