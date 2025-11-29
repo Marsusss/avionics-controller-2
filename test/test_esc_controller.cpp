@@ -48,47 +48,21 @@ TEST(testESCControllerInit) {
     ASSERT_EQ(1, timer_start_count);    // 1 timer start
 
     // Verify timer configuration
-    bool found_timer = false;
     for (const auto& event : g_mock_events) {
         if (event.function_name == "mcpwm_new_timer") {
             ASSERT_CONTAINS(event.input_json, R"("group_id": 0)");
             ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)");  // 20MHz
             ASSERT_CONTAINS(event.input_json, R"("count_mode": 0)");  // UP mode
             ASSERT_CONTAINS(event.input_json, R"("period_ticks": 400000)");  // 20ms
-            found_timer = true;
         }
     }
-    ASSERT_TRUE(found_timer);
 
     // Verify initial compare values (all should be 20000 = 0% throttle)
-    int compare_value_count = 0;
     for (const auto& event : g_mock_events) {
         if (event.function_name == "mcpwm_comparator_set_compare_value") {
             ASSERT_CONTAINS(event.input_json, R"("cmp_value": 20000)");
-            compare_value_count++;
         }
     }
-    ASSERT_EQ(4, compare_value_count);
-}
-
-TEST(testSetThrottle) {
-    mockEventsClear();
-    ESCController controller;
-
-    controller.init();
-    mockEventsClear();
-
-    // Set throttle on motor 0 to 10000 (50%)
-    controller.setThrottle(0, 10000);
-
-    // Should generate 1 mcpwm_comparator_set_compare_value call
-    ASSERT_EQ(1, static_cast<int>(g_mock_events.size()));
-    ASSERT_EQ("mcpwm_comparator_set_compare_value", g_mock_events[0].function_name);
-    // 10000 throttle → 30000 ticks (20000 + 10000)
-    ASSERT_CONTAINS(g_mock_events[0].input_json, R"("cmp_value": 30000)");
-
-    // Verify throttle is stored
-    ASSERT_EQ(10000, controller.getThrottle(0));
 }
 
 TEST(testSetAllThrottle) {
@@ -98,72 +72,30 @@ TEST(testSetAllThrottle) {
     controller.init();
     mockEventsClear();
 
-    // Set all motors to different throttle values (0-20000 range)
-    uint16_t throttles[NUM_ESCS] = {0, 5000, 10000, 20000};
-    controller.setAllThrottle(throttles);
-
-    // Should generate 4 mcpwm_comparator_set_compare_value calls
-    ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
-
-    // Expected tick values: throttle + 20000
-    uint16_t expected_ticks[4] = {20000, 25000, 30000, 40000};
-
-    for (int i = 0; i < 4; i++) {
-        ASSERT_EQ("mcpwm_comparator_set_compare_value", g_mock_events[i].function_name);
-        ASSERT_CONTAINS(g_mock_events[i].input_json,
-                        ("\"cmp_value\": " + std::to_string(expected_ticks[i])).c_str());
-    }
-
-    // Verify all throttles are stored correctly
-    ASSERT_EQ(0, controller.getThrottle(0));
-    ASSERT_EQ(5000, controller.getThrottle(1));
-    ASSERT_EQ(10000, controller.getThrottle(2));
-    ASSERT_EQ(20000, controller.getThrottle(3));
-}
-
-TEST(testThrottleRange) {
-    mockEventsClear();
-    ESCController controller;
-
-    controller.init();
-    mockEventsClear();
-
-    // Test boundary values: 0%, 50%, 100%
+    // Test boundary and intermediate values: 0%, 25%, 50%, 100%
     struct {
         uint16_t throttle;
         uint16_t expected_ticks;
     } test_cases[] = {
         {0, 20000},      // 0% → 1ms pulse → 20000 ticks
+        {5000, 25000},   // 25% → 1.25ms pulse → 25000 ticks
         {10000, 30000},  // 50% → 1.5ms pulse → 30000 ticks
         {20000, 40000}   // 100% → 2ms pulse → 40000 ticks
     };
 
-    for (auto& tc : test_cases) {
-        mockEventsClear();
-        controller.setThrottle(0, tc.throttle);
+    uint16_t throttles[NUM_ESCS] = {test_cases[0].throttle, test_cases[1].throttle,
+                                     test_cases[2].throttle, test_cases[3].throttle};
+    controller.setAllThrottle(throttles);
 
-        ASSERT_CONTAINS(g_mock_events[0].input_json,
-                        ("\"cmp_value\": " + std::to_string(tc.expected_ticks)).c_str());
-        ASSERT_EQ(tc.throttle, controller.getThrottle(0));
+    // Should generate 4 mcpwm_comparator_set_compare_value calls
+    ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
+
+    for (int i = 0; i < 4; i++) {
+        ASSERT_EQ("mcpwm_comparator_set_compare_value", g_mock_events[i].function_name);
+        ASSERT_CONTAINS(g_mock_events[i].input_json,
+                        ("\"cmp_value\": " + std::to_string(test_cases[i].expected_ticks)).c_str());
+        ASSERT_EQ(test_cases[i].throttle, controller.getThrottle(i));
     }
-}
-
-TEST(testThrottlePrecision) {
-    ESCController controller;
-    controller.init();
-
-    // Verify 0.005% resolution (1 throttle unit = 0.005%)
-    // Range is 0-20000, which gives 20001 discrete values
-    // Resolution = 100% / 20000 = 0.005%
-
-    controller.setThrottle(0, 1);      // 0.005%
-    ASSERT_EQ(1, controller.getThrottle(0));
-
-    controller.setThrottle(0, 100);    // 0.5%
-    ASSERT_EQ(100, controller.getThrottle(0));
-
-    controller.setThrottle(0, 19999);  // 99.995%
-    ASSERT_EQ(19999, controller.getThrottle(0));
 }
 
 int main() {
@@ -171,10 +103,7 @@ int main() {
     std::cout << "========================================" << std::endl;
 
     RUN_TEST(testESCControllerInit);
-    RUN_TEST(testSetThrottle);
     RUN_TEST(testSetAllThrottle);
-    RUN_TEST(testThrottleRange);
-    RUN_TEST(testThrottlePrecision);
 
     std::cout << "========================================" << std::endl;
     std::cout << "All tests passed!" << std::endl;

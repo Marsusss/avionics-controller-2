@@ -5,9 +5,13 @@
 // Counter for creating unique handles
 static int handle_counter = 0;
 
-int mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *ret_timer) {
-    // Create a unique timer handle
-    *ret_timer = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+// Helper function to create mock handles
+static inline void* createMockHandle() {
+    return reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+}
+
+int mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *output_timer) {
+    *output_timer = createMockHandle();
 
     mockEventsLog("mcpwm_new_timer", {
         {"group_id", std::to_string(config->group_id)},
@@ -15,19 +19,18 @@ int mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *re
         {"resolution_hz", std::to_string(config->resolution_hz)},
         {"count_mode", std::to_string(config->count_mode)},
         {"period_ticks", std::to_string(config->period_ticks)},
-        {"timer_handle", std::to_string(reinterpret_cast<intptr_t>(*ret_timer))}
+        {"timer_handle", std::to_string(reinterpret_cast<intptr_t>(*output_timer))}
     }, R"({"return": 0})");
 
     return ESP_OK;
 }
 
-int mcpwm_new_operator(const mcpwm_operator_config_t *config, mcpwm_oper_handle_t *ret_oper) {
-    // Create a unique operator handle
-    *ret_oper = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+int mcpwm_new_operator(const mcpwm_operator_config_t *config, mcpwm_oper_handle_t *output_operator) {
+    *output_operator = createMockHandle();
 
     mockEventsLog("mcpwm_new_operator", {
         {"group_id", std::to_string(config->group_id)},
-        {"oper_handle", std::to_string(reinterpret_cast<intptr_t>(*ret_oper))}
+        {"oper_handle", std::to_string(reinterpret_cast<intptr_t>(*output_operator))}
     }, R"({"return": 0})");
 
     return ESP_OK;
@@ -42,15 +45,14 @@ int mcpwm_operator_connect_timer(mcpwm_oper_handle_t oper, mcpwm_timer_handle_t 
     return ESP_OK;
 }
 
-int mcpwm_new_comparator(mcpwm_oper_handle_t oper, const mcpwm_comparator_config_t *config, mcpwm_cmpr_handle_t *ret_cmpr) {
-    // Create a unique comparator handle
-    *ret_cmpr = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+int mcpwm_new_comparator(mcpwm_oper_handle_t oper, const mcpwm_comparator_config_t *config, mcpwm_cmpr_handle_t *output_comparator) {
+    *output_comparator = createMockHandle();
 
     mockEventsLog("mcpwm_new_comparator", {
         {"oper_handle", std::to_string(reinterpret_cast<intptr_t>(oper))},
         {"update_cmp_on_tez", std::to_string(config->flags.update_cmp_on_tez)},
         {"update_cmp_on_tep", std::to_string(config->flags.update_cmp_on_tep)},
-        {"cmpr_handle", std::to_string(reinterpret_cast<intptr_t>(*ret_cmpr))}
+        {"cmpr_handle", std::to_string(reinterpret_cast<intptr_t>(*output_comparator))}
     }, R"({"return": 0})");
 
     return ESP_OK;
@@ -65,14 +67,13 @@ int mcpwm_comparator_set_compare_value(mcpwm_cmpr_handle_t cmpr, uint32_t cmp_va
     return ESP_OK;
 }
 
-int mcpwm_new_generator(mcpwm_oper_handle_t oper, const mcpwm_generator_config_t *config, mcpwm_gen_handle_t *ret_gen) {
-    // Create a unique generator handle
-    *ret_gen = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+int mcpwm_new_generator(mcpwm_oper_handle_t oper, const mcpwm_generator_config_t *config, mcpwm_gen_handle_t *output_generator) {
+    *output_generator = createMockHandle();
 
     mockEventsLog("mcpwm_new_generator", {
         {"oper_handle", std::to_string(reinterpret_cast<intptr_t>(oper))},
         {"gen_gpio_num", std::to_string(config->gen_gpio_num)},
-        {"gen_handle", std::to_string(reinterpret_cast<intptr_t>(*ret_gen))}
+        {"gen_handle", std::to_string(reinterpret_cast<intptr_t>(*output_generator))}
     }, R"({"return": 0})");
 
     return ESP_OK;

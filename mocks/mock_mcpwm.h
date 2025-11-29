@@ -138,12 +138,12 @@ struct mcpwm_gen_compare_event_action_t {
     mcpwm_gen_compare_event_action_t{dir, cmp, act}
 
 // Mock function declarations
-int mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *ret_timer);
-int mcpwm_new_operator(const mcpwm_operator_config_t *config, mcpwm_oper_handle_t *ret_oper);
+int mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *output_timer);
+int mcpwm_new_operator(const mcpwm_operator_config_t *config, mcpwm_oper_handle_t *output_operator);
 int mcpwm_operator_connect_timer(mcpwm_oper_handle_t oper, mcpwm_timer_handle_t timer);
-int mcpwm_new_comparator(mcpwm_oper_handle_t oper, const mcpwm_comparator_config_t *config, mcpwm_cmpr_handle_t *ret_cmpr);
+int mcpwm_new_comparator(mcpwm_oper_handle_t oper, const mcpwm_comparator_config_t *config, mcpwm_cmpr_handle_t *output_comparator);
 int mcpwm_comparator_set_compare_value(mcpwm_cmpr_handle_t cmpr, uint32_t cmp_value);
-int mcpwm_new_generator(mcpwm_oper_handle_t oper, const mcpwm_generator_config_t *config, mcpwm_gen_handle_t *ret_gen);
+int mcpwm_new_generator(mcpwm_oper_handle_t oper, const mcpwm_generator_config_t *config, mcpwm_gen_handle_t *output_generator);
 int mcpwm_timer_enable(mcpwm_timer_handle_t timer);
 int mcpwm_timer_start_stop(mcpwm_timer_handle_t timer, mcpwm_timer_start_stop_cmd_t command);
 
