@@ -1,14 +1,7 @@
 #include "mock_mcpwm.h"
 #include "mock_events.h"
+#include "mock_utils.h"
 #include <string>
-
-// Counter for creating unique handles
-static int handle_counter = 0;
-
-// Helper function to create mock handles
-static inline void* createMockHandle() {
-    return reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
-}
 
 int mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *output_timer) {
     *output_timer = createMockHandle();

@@ -1,13 +1,10 @@
 #include "mock_rmt.h"
 #include "mock_events.h"
+#include "mock_utils.h"
 #include <string>
 
-// Counter for creating unique handles
-static int handle_counter = 0;
-
 int rmt_new_tx_channel(const rmt_tx_channel_config_t *config, rmt_channel_handle_t *ret_chan) {
-    // Create a unique channel handle
-    *ret_chan = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+    *ret_chan = createMockHandle();
 
     mockEventsLog("rmt_new_tx_channel", {
         {"gpio_num", std::to_string(config->gpio_num)},
@@ -31,8 +28,7 @@ int rmt_enable(rmt_channel_handle_t channel) {
 }
 
 int rmt_new_copy_encoder(const rmt_copy_encoder_config_t *config, rmt_encoder_handle_t *ret_encoder) {
-    // Create a unique encoder handle
-    *ret_encoder = reinterpret_cast<void*>(static_cast<intptr_t>(++handle_counter));
+    *ret_encoder = createMockHandle();
 
     mockEventsLog("rmt_new_copy_encoder", {
         {"encoder_handle", std::to_string(reinterpret_cast<intptr_t>(*ret_encoder))}
