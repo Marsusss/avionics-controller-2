@@ -6,8 +6,8 @@ This project implements an ESP-IDF application for a dual-core ESP32-S3 microcon
 
 ### Main Responsibilities
 
-- **Motor Control**: Control motors through classic ESCs using RMT TX
-- **Ultrasound Sensors**: Control and read ultrasound sensors using RMT RX and RMT TX
+- **Motor Control**: Control motors through classic ESCs using MCPWM
+- **Ultrasound Sensors**: Control and read HC-SR04 ultrasound sensors using MCPWM and MCPWM Capture
 - **Gyroscope Reading**: Read gyroscope data for flight stabilization
 - **Emergency Landing**: Implement emergency landing features using PID control
 - **GPS Reading**: Read GPS data for positioning
@@ -27,7 +27,7 @@ project-root/
 │   ├── config.h
 │   └── components/
 │       ├── ESCController/
-│       ├── SensorController/
+│       ├── UltrasoundSensorController/
 │       ├── GyroscopeReader/
 │       ├── GPSReader/
 │       └── Scheduler/
@@ -59,8 +59,8 @@ Tests compile as native C++ (no ESP-IDF needed) for fast iteration.
 ### ESCController
 Controls ESC speeds using MCPWM peripheral. MCPWM chosen over RMT TX for motor control (purpose-built hardware, frees RMT for sensors, 12 outputs vs 4).
 
-### SensorController
-Controls ultrasound sensors. All sensors triggered simultaneously through RMT TX, readings captured through RMT RX.
+### UltrasoundSensorController
+Controls HC-SR04 ultrasound sensors. Triggers generated via MCPWM, echo capture via MCPWM Capture. All sensors triggered simultaneously.
 
 ### GyroscopeReader
 Reads gyroscope data for flight stabilization and orientation tracking.
@@ -141,8 +141,8 @@ GitHub Actions (Ubuntu 24.04) runs on every push/PR:
 - [x] Build minimal CI pipeline with package installation
 - [x] Implement ESCController
 - [x] Test ESCController
-- [ ] Implement SensorController
-- [ ] Test SensorController
+- [x] Implement UltrasoundSensorController
+- [ ] Test UltrasoundSensorController
 - [ ] Implement GyroscopeReader
 - [ ] Test GyroscopeReader
 - [ ] Implement GPSReader
