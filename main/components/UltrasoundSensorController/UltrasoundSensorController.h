@@ -61,7 +61,10 @@ private:
     // Timestamp of last trigger pulse (for distance calculation)
     uint32_t last_trigger_timestamp;
 
-    // Absolute time when component was initialized (in microseconds)
+    // Next scheduled action time (in microseconds, incremented each cycle)
+    uint64_t next_action_time_us;
+
+    // Absolute time when component was initialized (for sanity checks)
     uint64_t init_time_us;
 };
 

@@ -15,8 +15,10 @@
 static HC_SR04 sensors[NUM_ULTRASOUND_SENSORS];
 
 void UltrasoundSensorController::init() {
-    // Record initialization time for scheduler
+    // Record initialization time for scheduler and sanity checks
     init_time_us = esp_timer_get_time();
+    // Schedule first action 30ms after init (2ms before first trigger completes)
+    next_action_time_us = init_time_us + 30000;
 
     // Create capture timer (shared for all echo captures)
     mcpwm_capture_timer_config_t cap_timer_config = {
@@ -26,16 +28,21 @@ void UltrasoundSensorController::init() {
     };
     mcpwm_new_capture_timer(&cap_timer_config, &capture_timer);
 
-    // Create trigger square wave using shared utility
-    SquareWaveConfig trigger_config = {
-        .group_id = ULTRASOUND_MCPWM_GROUP,
-        .resolution_hz = ULTRASOUND_TIMER_RESOLUTION_HZ,
-        .period_ticks = ULTRASOUND_PERIOD_TICKS,
-        .pulse_width_ticks = ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS,
-        .gpio_pin = ULTRASOUND_TRIGGER_PIN
+    // Create trigger pulse using shared utility (single output)
+    PWMOutputConfig trigger_outputs[2] = {
+        {ULTRASOUND_TRIGGER_PIN, ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS},
+        {0, 0}  // Null terminator
     };
-    SquareWaveHandles trigger_handles = createSquareWave(trigger_config);
-    trigger_timer = trigger_handles.timer;
+    PWMOutputHandles trigger_handles;
+
+    trigger_timer = createPWMGenerator(
+        ULTRASOUND_MCPWM_GROUP,
+        ULTRASOUND_TIMER_RESOLUTION_HZ,
+        ULTRASOUND_PERIOD_TICKS,
+        trigger_outputs,
+        &trigger_handles
+    );
+
     trigger_oper = trigger_handles.oper;
     trigger_gen = trigger_handles.gen;
 
@@ -103,9 +110,9 @@ void UltrasoundSensorController::updateDistances() {
         }
     }
 
-    // Update trigger timestamp for next measurement cycle
-    // This could be improved by reading the actual timer value at trigger time
+    // Update trigger timestamp and next action time for next cycle
     last_trigger_timestamp += ULTRASOUND_PERIOD_TICKS;
+    next_action_time_us += ULTRASOUND_PERIOD_US;
 }
 
 uint32_t UltrasoundSensorController::getDistance(uint8_t sensor_index) const {
@@ -119,15 +126,24 @@ char UltrasoundSensorController::getPosition(uint8_t sensor_index) const {
 }
 
 uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
-    // Calculate how many full cycles have elapsed since init
-    uint64_t time_since_init = esp_timer_get_time() - init_time_us;
-    uint64_t cycles_elapsed = time_since_init / ULTRASOUND_PERIOD_US;
+    // Most efficient: just return incremented value
+    // Assumes updateDistances() is called each cycle on schedule
+    uint64_t scheduled_time = next_action_time_us;
 
-    // Next required action: read distances 2ms before next trigger cycle starts
-    // This gives time to process readings before hardware triggers again
-    // HC-SR04 max range ~4m = ~23ms round trip, so 30ms (32ms - 2ms) is safe
-    uint64_t next_cycle_start = init_time_us + ((cycles_elapsed + 1) * ULTRASOUND_PERIOD_US);
-    return next_cycle_start - 2000;  // 2ms before next trigger
+    // Sanity check: if timing has drifted significantly, recalculate
+    // This catches unforeseen issues but shouldn't happen in normal operation
+    uint64_t current_time = esp_timer_get_time();
+    int64_t drift = (int64_t)(scheduled_time - current_time);
+
+    // If drift is > 10ms off (should be ~30ms ahead), recalculate from scratch
+    if (drift < 20000 || drift > 40000) {
+        // Deep trouble - timing is off! Recalculate from init time
+        uint64_t time_since_init = current_time - init_time_us;
+        uint64_t cycles_elapsed = time_since_init / ULTRASOUND_PERIOD_US;
+        scheduled_time = init_time_us + ((cycles_elapsed + 1) * ULTRASOUND_PERIOD_US) - 2000;
+    }
+
+    return scheduled_time;
 }
 
 uint32_t UltrasoundSensorController::timeToDistance(uint32_t time_of_flight_us) const {

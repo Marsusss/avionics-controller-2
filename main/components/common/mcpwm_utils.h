@@ -6,29 +6,34 @@
 // Forward declarations for MCPWM types
 typedef void* mcpwm_timer_handle_t;
 typedef void* mcpwm_oper_handle_t;
+typedef void* mcpwm_cmpr_handle_t;
 typedef void* mcpwm_gen_handle_t;
 
-// Parameters for creating a periodic square wave using MCPWM
-struct SquareWaveConfig {
-    uint8_t group_id;           // MCPWM group (0 or 1)
-    uint32_t resolution_hz;     // Timer resolution (e.g., 20MHz)
-    uint32_t period_ticks;      // Period in timer ticks
-    uint32_t pulse_width_ticks; // Pulse high duration in timer ticks
-    uint8_t gpio_pin;           // Output GPIO pin
+// Single PWM output configuration
+struct PWMOutputConfig {
+    uint8_t gpio_pin;           // GPIO pin (0 = end of array marker)
+    uint32_t pulse_width_ticks; // Initial pulse width in timer ticks
 };
 
-// Output handles from square wave creation
-struct SquareWaveHandles {
-    mcpwm_timer_handle_t timer;
+// Handles returned for each PWM output (for later pulse width updates)
+struct PWMOutputHandles {
     mcpwm_oper_handle_t oper;
+    mcpwm_cmpr_handle_t cmpr;
     mcpwm_gen_handle_t gen;
 };
 
-// Create a periodic square wave output using MCPWM
-// - Creates timer, operator, comparator, and generator
-// - Configures actions: HIGH on timer empty, LOW on compare match
+// Create PWM timer and outputs
+// - Creates timer with specified period
+// - Loops through outputs array until gpio_pin == 0
+// - For each output: creates operator, comparator, generator
 // - Starts timer running continuously
-// Returns handles for later use/modification
-SquareWaveHandles createSquareWave(const SquareWaveConfig& config);
+// - Returns timer handle, fills handles_out array with output handles
+mcpwm_timer_handle_t createPWMGenerator(
+    uint8_t group_id,
+    uint32_t resolution_hz,
+    uint32_t period_ticks,
+    const PWMOutputConfig* outputs,  // Array terminated by gpio_pin == 0
+    PWMOutputHandles* handles_out    // Caller-provided array for output handles
+);
 
 #endif // MCPWM_UTILS_H
