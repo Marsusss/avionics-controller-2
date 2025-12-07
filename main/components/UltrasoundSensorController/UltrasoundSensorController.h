@@ -30,6 +30,10 @@ public:
     // Typically call ~30ms after trigger pulse
     void updateDistances();
 
+    // Get the absolute time (in microseconds) when this component needs service
+    // Returns time when distances should be read (before next trigger cycle)
+    uint64_t getTimeOfNextRequiredAction() const;
+
     // Get distance for a specific sensor in millimeters
     // Returns 0 if no valid measurement available
     // NOTE: No bounds checking - will crash on invalid index (intentional)
@@ -56,6 +60,9 @@ private:
 
     // Timestamp of last trigger pulse (for distance calculation)
     uint32_t last_trigger_timestamp;
+
+    // Absolute time when component was initialized (in microseconds)
+    uint64_t init_time_us;
 };
 
 #endif // ULTRASOUND_SENSOR_CONTROLLER_H

@@ -8,9 +8,17 @@ constexpr uint8_t LED_GPIO_PIN = 48;  // GPIO pin for LED (adjust for your board
 constexpr uint32_t LED_ON_TIME_MS = 1000;   // LED on duration in milliseconds
 constexpr uint32_t LED_OFF_TIME_MS = 2000;  // LED off duration in milliseconds
 
+// MCPWM Group Allocation (ESP32-S3 has 2 groups, 3 timers each = 6 total)
+constexpr uint8_t MCPWM_GROUP_0 = 0;  // ESC (timer 0) + Ultrasound (timer 1)
+constexpr uint8_t MCPWM_GROUP_1 = 1;  // Available for future use
+
 // ESC Configuration
 constexpr uint8_t NUM_ESCS = 4;  // Number of motors (max 8: M1-M8)
 static_assert(NUM_ESCS <= 8, "Maximum 8 ESCs supported (M1-M8)");
+
+// ESC MCPWM Allocation
+constexpr uint8_t ESC_MCPWM_GROUP = MCPWM_GROUP_0;
+constexpr uint8_t ESC_MCPWM_TIMER = 0;
 
 // ESC GPIO Pin Assignments
 constexpr uint8_t ESC_GPIO_PINS[NUM_ESCS] = {1, 2, 3, 4};  // GPIO pins for each motor
@@ -30,6 +38,10 @@ constexpr uint16_t ESC_THROTTLE_RANGE = ESC_THROTTLE_MAX_TICKS - ESC_THROTTLE_MI
 
 // Ultrasound Sensor Configuration (HC-SR04)
 constexpr uint8_t NUM_ULTRASOUND_SENSORS = 4;  // Number of HC-SR04 sensors (max depends on available GPIOs)
+
+// Ultrasound MCPWM Allocation
+constexpr uint8_t ULTRASOUND_MCPWM_GROUP = MCPWM_GROUP_0;
+constexpr uint8_t ULTRASOUND_MCPWM_TIMER = 1;
 
 // Ultrasound Sensor Pin Assignments
 constexpr uint8_t ULTRASOUND_TRIGGER_PIN = 5;  // Single trigger pin for all sensors

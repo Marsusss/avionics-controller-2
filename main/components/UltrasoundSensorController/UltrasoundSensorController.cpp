@@ -1,73 +1,43 @@
 #include "UltrasoundSensorController.h"
+#include "../common/mcpwm_utils.h"
 #include "../../config.h"
 #include <cassert>
 
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_mcpwm_cap.h"
-#include "../../../mocks/mock_mcpwm.h"
+#include "../../../mocks/mock_time.h"
 #else
-#include "driver/mcpwm_prelude.h"
 #include "driver/mcpwm_cap.h"
+#include "esp_timer.h"
 #endif
 
 // HC-SR04 sensor array - compile-time fixed size, initialized in init()
 static HC_SR04 sensors[NUM_ULTRASOUND_SENSORS];
 
 void UltrasoundSensorController::init() {
+    // Record initialization time for scheduler
+    init_time_us = esp_timer_get_time();
+
     // Create capture timer (shared for all echo captures)
     mcpwm_capture_timer_config_t cap_timer_config = {
-        .group_id = 0,  // Same group as ESC
+        .group_id = ULTRASOUND_MCPWM_GROUP,
         .clk_src = MCPWM_CAPTURE_CLK_SRC_DEFAULT,
         .flags = {}
     };
     mcpwm_new_capture_timer(&cap_timer_config, &capture_timer);
 
-    // Create trigger timer (periodic trigger for all sensors)
-    // Using group 0, timer 1 (ESC uses group 0, timer 0)
-    mcpwm_timer_config_t timer_config = {
-        .group_id = 0,  // Same group as ESC, different timer index
-        .clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT,
-        .resolution_hz = ULTRASOUND_TIMER_RESOLUTION_HZ,  // 20MHz
-        .count_mode = MCPWM_TIMER_COUNT_MODE_UP,
-        .period_ticks = ULTRASOUND_PERIOD_TICKS,  // 32ms period
-        .flags = {}
+    // Create trigger square wave using shared utility
+    SquareWaveConfig trigger_config = {
+        .group_id = ULTRASOUND_MCPWM_GROUP,
+        .resolution_hz = ULTRASOUND_TIMER_RESOLUTION_HZ,
+        .period_ticks = ULTRASOUND_PERIOD_TICKS,
+        .pulse_width_ticks = ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS,
+        .gpio_pin = ULTRASOUND_TRIGGER_PIN
     };
-    mcpwm_new_timer(&timer_config, &trigger_timer);
-
-    // Create shared operator for trigger pulse
-    mcpwm_operator_config_t oper_config = {
-        .group_id = 0,
-        .flags = {}
-    };
-    mcpwm_new_operator(&oper_config, &trigger_oper);
-
-    // Connect operator to trigger timer
-    mcpwm_operator_connect_timer(trigger_oper, trigger_timer);
-
-    // Create comparator for 10us trigger pulse
-    mcpwm_cmpr_handle_t trigger_cmpr;
-    mcpwm_comparator_config_t cmpr_config = {
-        .flags = {}
-    };
-    mcpwm_new_comparator(trigger_oper, &cmpr_config, &trigger_cmpr);
-
-    // Set compare value for 10us pulse width
-    mcpwm_comparator_set_compare_value(trigger_cmpr, ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS);
-
-    // Create generator for shared trigger pin
-    mcpwm_generator_config_t gen_config = {
-        .gen_gpio_num = ULTRASOUND_TRIGGER_PIN,
-        .flags = {}
-    };
-    mcpwm_new_generator(trigger_oper, &gen_config, &trigger_gen);
-
-    // Set generator actions for trigger pulse:
-    // - Set HIGH on timer empty (start of period) - this is the trigger
-    // - Set LOW after 10us (on compare match)
-    mcpwm_generator_set_action_on_timer_event(trigger_gen,
-        MCPWM_GEN_TIMER_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, MCPWM_TIMER_EVENT_EMPTY, MCPWM_GEN_ACTION_HIGH));
-    mcpwm_generator_set_action_on_compare_event(trigger_gen,
-        MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, trigger_cmpr, MCPWM_GEN_ACTION_LOW));
+    SquareWaveHandles trigger_handles = createSquareWave(trigger_config);
+    trigger_timer = trigger_handles.timer;
+    trigger_oper = trigger_handles.oper;
+    trigger_gen = trigger_handles.gen;
 
     // Configure each sensor's capture channel
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
@@ -98,12 +68,9 @@ void UltrasoundSensorController::init() {
         mcpwm_capture_channel_enable(sensors[i].cap_channel);
     }
 
-    // Enable and start timers (hardware runs continuously)
+    // Enable and start capture timer (trigger timer already started by createSquareWave)
     mcpwm_capture_timer_enable(capture_timer);
     mcpwm_capture_timer_start(capture_timer);
-
-    mcpwm_timer_enable(trigger_timer);
-    mcpwm_timer_start_stop(trigger_timer, MCPWM_TIMER_START_NO_STOP);
 
     // Initialize trigger timestamp to 0
     last_trigger_timestamp = 0;
@@ -125,12 +92,14 @@ void UltrasoundSensorController::updateDistances() {
             uint32_t time_of_flight_us = time_of_flight_ticks / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
             // Subtract trigger-to-rise time
-            if (time_of_flight_us > sensors[i].trigger_to_rise_us) {
-                time_of_flight_us -= sensors[i].trigger_to_rise_us;
+            // This should never be negative - if it is, calibration is wrong or data is invalid
+            assert(time_of_flight_us > sensors[i].trigger_to_rise_us &&
+                   "Time-of-flight less than trigger-to-rise time: invalid measurement or wrong calibration");
 
-                // Calculate and store distance
-                sensors[i].last_distance_mm = timeToDistance(time_of_flight_us);
-            }
+            time_of_flight_us -= sensors[i].trigger_to_rise_us;
+
+            // Calculate and store distance
+            sensors[i].last_distance_mm = timeToDistance(time_of_flight_us);
         }
     }
 
@@ -147,6 +116,18 @@ uint32_t UltrasoundSensorController::getDistance(uint8_t sensor_index) const {
 char UltrasoundSensorController::getPosition(uint8_t sensor_index) const {
     // No bounds checking - intentional hard failure on bad index
     return sensors[sensor_index].position;
+}
+
+uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
+    // Calculate how many full cycles have elapsed since init
+    uint64_t time_since_init = esp_timer_get_time() - init_time_us;
+    uint64_t cycles_elapsed = time_since_init / ULTRASOUND_PERIOD_US;
+
+    // Next required action: read distances 2ms before next trigger cycle starts
+    // This gives time to process readings before hardware triggers again
+    // HC-SR04 max range ~4m = ~23ms round trip, so 30ms (32ms - 2ms) is safe
+    uint64_t next_cycle_start = init_time_us + ((cycles_elapsed + 1) * ULTRASOUND_PERIOD_US);
+    return next_cycle_start - 2000;  // 2ms before next trigger
 }
 
 uint32_t UltrasoundSensorController::timeToDistance(uint32_t time_of_flight_us) const {

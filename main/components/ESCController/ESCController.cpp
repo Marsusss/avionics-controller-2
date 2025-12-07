@@ -14,7 +14,7 @@ static ESC escs[NUM_ESCS];
 void ESCController::init() {
     // Create shared timer for all ESCs (50Hz period = 20ms)
     mcpwm_timer_config_t timer_config = {
-        .group_id = 0,
+        .group_id = ESC_MCPWM_GROUP,
         .clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT,
         .resolution_hz = ESC_TIMER_RESOLUTION_HZ,   // 20MHz (0.05us per tick)
         .count_mode = MCPWM_TIMER_COUNT_MODE_UP,
@@ -31,7 +31,7 @@ void ESCController::init() {
 
         // Create operator for this ESC
         mcpwm_operator_config_t oper_config = {
-            .group_id = 0,  // Same group as timer
+            .group_id = ESC_MCPWM_GROUP,
             .flags = {}
         };
         mcpwm_new_operator(&oper_config, &escs[i].oper);
