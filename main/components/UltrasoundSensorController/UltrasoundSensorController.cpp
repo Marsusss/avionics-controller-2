@@ -105,19 +105,21 @@ void UltrasoundSensorController::updateDistances() {
         // Get the latest captured value (falling edge timestamp)
         // This reads hardware capture register without using interrupts
         if (mcpwm_capture_channel_get_last_capture(sensors[i].cap_channel, &capture_value, &capture_edge) == ESP_OK) {
-            // Capture timer is synced to trigger timer, so capture_value is ticks since trigger
-            // No need to subtract last_trigger_timestamp - capture timer resets on every trigger!
-            uint32_t time_of_flight_ticks = capture_value;
+            // Capture timer is synced to trigger timer and resets to 0 on every trigger
+            // capture_value = time from trigger HIGH to echo LOW
+            // This includes: trigger_to_rise_us + actual_sound_travel_time
+            uint32_t capture_ticks = capture_value;
 
             // Convert ticks to microseconds (at 20MHz resolution, 1 tick = 0.05us)
-            uint32_t time_of_flight_us = time_of_flight_ticks / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
+            uint32_t total_time_us = capture_ticks / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
-            // Subtract trigger-to-rise time
+            // Subtract trigger-to-rise time to get actual sound travel time
+            // trigger_to_rise_us accounts for: cable delay + HC-SR04 internal delay
             // This should never be negative - if it is, calibration is wrong or data is invalid
-            assert(time_of_flight_us > sensors[i].trigger_to_rise_us &&
-                   "Time-of-flight less than trigger-to-rise time: invalid measurement or wrong calibration");
+            assert(total_time_us > sensors[i].trigger_to_rise_us &&
+                   "Capture time less than trigger-to-rise time: invalid measurement or wrong calibration");
 
-            time_of_flight_us -= sensors[i].trigger_to_rise_us;
+            uint32_t time_of_flight_us = total_time_us - sensors[i].trigger_to_rise_us;
 
             // Calculate and store distance
             sensors[i].last_distance_mm = timeToDistance(time_of_flight_us);
