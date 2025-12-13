@@ -5,9 +5,11 @@
 
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_mcpwm_cap.h"
+#include "../../../mocks/mock_mcpwm_sync.h"
 #include "../../../mocks/mock_time.h"
 #else
 #include "driver/mcpwm_cap.h"
+#include "driver/mcpwm_sync.h"
 #include "esp_timer.h"
 #endif
 
@@ -38,6 +40,22 @@ void UltrasoundSensorController::init() {
 
     trigger_oper = trigger_handles.oper;
     trigger_gen = trigger_handles.gen;
+
+    // Create sync source from trigger timer (triggers on timer empty = start of period)
+    mcpwm_timer_sync_src_config_t sync_config = {
+        .timer_event = MCPWM_TIMER_EVENT_EMPTY,  // Sync when trigger timer starts
+        .flags = {}
+    };
+    mcpwm_new_timer_sync_src(trigger_timer, &sync_config, &sync_source);
+
+    // Synchronize capture timer to trigger timer
+    // Every time trigger timer resets (starts new trigger pulse), capture timer resets to 0
+    mcpwm_capture_timer_sync_phase_config_t cap_sync_config = {
+        .sync_src = sync_source,
+        .count_value = 0,  // Reset capture timer to 0 on sync
+        .direction = MCPWM_TIMER_DIRECTION_UP
+    };
+    mcpwm_capture_timer_set_phase_on_sync(capture_timer, &cap_sync_config);
 
     // Configure each sensor's capture channel
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
@@ -72,9 +90,6 @@ void UltrasoundSensorController::init() {
     mcpwm_capture_timer_enable(capture_timer);
     mcpwm_capture_timer_start(capture_timer);
 
-    // Initialize trigger timestamp to 0
-    last_trigger_timestamp = 0;
-
     // Record initialization time AFTER hardware setup for accuracy
     init_time_us = esp_timer_get_time();
     // Schedule first read: period - read_offset after init
@@ -90,8 +105,9 @@ void UltrasoundSensorController::updateDistances() {
         // Get the latest captured value (falling edge timestamp)
         // This reads hardware capture register without using interrupts
         if (mcpwm_capture_channel_get_last_capture(sensors[i].cap_channel, &capture_value, &capture_edge) == ESP_OK) {
-            // Calculate time-of-flight: fall_time - trigger_time - trigger_to_rise_time
-            uint32_t time_of_flight_ticks = capture_value - last_trigger_timestamp;
+            // Capture timer is synced to trigger timer, so capture_value is ticks since trigger
+            // No need to subtract last_trigger_timestamp - capture timer resets on every trigger!
+            uint32_t time_of_flight_ticks = capture_value;
 
             // Convert ticks to microseconds (at 20MHz resolution, 1 tick = 0.05us)
             uint32_t time_of_flight_us = time_of_flight_ticks / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
@@ -108,8 +124,7 @@ void UltrasoundSensorController::updateDistances() {
         }
     }
 
-    // Update trigger timestamp and next action time for next cycle
-    last_trigger_timestamp += ULTRASOUND_PERIOD_TICKS;
+    // Update next action time for next cycle (no need to update trigger timestamp - hardware synced)
     next_action_time_us += ULTRASOUND_PERIOD_US;
 }
 

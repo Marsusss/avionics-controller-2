@@ -10,6 +10,7 @@ typedef void* mcpwm_oper_handle_t;
 typedef void* mcpwm_gen_handle_t;
 typedef void* mcpwm_cap_timer_handle_t;
 typedef void* mcpwm_cap_channel_handle_t;
+typedef void* mcpwm_sync_handle_t;
 
 // Individual HC-SR04 ultrasound sensor representation
 struct HC_SR04 {
@@ -58,8 +59,8 @@ private:
     // Shared capture timer for all echo captures
     mcpwm_cap_timer_handle_t capture_timer;
 
-    // Timestamp of last trigger pulse (for distance calculation)
-    uint32_t last_trigger_timestamp;
+    // Sync source to synchronize capture timer to trigger timer
+    mcpwm_sync_handle_t sync_source;
 
     // Next scheduled action time (in microseconds, incremented each cycle)
     uint64_t next_action_time_us;
