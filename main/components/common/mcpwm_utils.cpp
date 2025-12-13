@@ -6,7 +6,7 @@
 #include "driver/mcpwm_prelude.h"
 #endif
 
-mcpwm_timer_handle_t createPWMGenerator(
+mcpwm_timer_handle_t createSquareWavePWMGenerator(
     uint8_t group_id,
     uint32_t resolution_hz,
     uint32_t period_ticks,

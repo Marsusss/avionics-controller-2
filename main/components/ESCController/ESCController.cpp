@@ -18,8 +18,8 @@ void ESCController::init() {
         escs[i].pulse_ticks = ESC_THROTTLE_MIN_TICKS;
     }
 
-    // Create PWM generator for all ESCs using shared utility
-    timer = createPWMGenerator(
+    // Create square wave PWM generator for all ESCs using shared utility
+    timer = createSquareWavePWMGenerator(
         ESC_MCPWM_GROUP,
         ESC_TIMER_RESOLUTION_HZ,
         ESC_PERIOD_TICKS,

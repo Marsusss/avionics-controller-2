@@ -15,11 +15,6 @@
 static HC_SR04 sensors[NUM_ULTRASOUND_SENSORS];
 
 void UltrasoundSensorController::init() {
-    // Record initialization time for scheduler and sanity checks
-    init_time_us = esp_timer_get_time();
-    // Schedule first action 30ms after init (2ms before first trigger completes)
-    next_action_time_us = init_time_us + 30000;
-
     // Create capture timer (shared for all echo captures)
     mcpwm_capture_timer_config_t cap_timer_config = {
         .group_id = ULTRASOUND_MCPWM_GROUP,
@@ -32,7 +27,7 @@ void UltrasoundSensorController::init() {
     PWMOutputConfig trigger_output = {ULTRASOUND_TRIGGER_PIN, ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS};
     PWMOutputHandles trigger_handles;
 
-    trigger_timer = createPWMGenerator(
+    trigger_timer = createSquareWavePWMGenerator(
         ULTRASOUND_MCPWM_GROUP,
         ULTRASOUND_TIMER_RESOLUTION_HZ,
         ULTRASOUND_PERIOD_TICKS,
@@ -73,12 +68,17 @@ void UltrasoundSensorController::init() {
         mcpwm_capture_channel_enable(sensors[i].cap_channel);
     }
 
-    // Enable and start capture timer (trigger timer already started by createSquareWave)
+    // Enable and start capture timer (trigger timer already started by createSquareWavePWMGenerator)
     mcpwm_capture_timer_enable(capture_timer);
     mcpwm_capture_timer_start(capture_timer);
 
     // Initialize trigger timestamp to 0
     last_trigger_timestamp = 0;
+
+    // Record initialization time AFTER hardware setup for accuracy
+    init_time_us = esp_timer_get_time();
+    // Schedule first read: period - read_offset after init
+    next_action_time_us = init_time_us + ULTRASOUND_PERIOD_US - ULTRASOUND_READ_OFFSET_US;
 }
 
 void UltrasoundSensorController::updateDistances() {

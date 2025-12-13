@@ -53,6 +53,7 @@ constexpr char ULTRASOUND_POSITIONS[NUM_ULTRASOUND_SENSORS] = {'F', 'B', 'L', 'R
 // Ultrasound Timing Parameters
 constexpr uint16_t ULTRASOUND_TRIGGER_PULSE_WIDTH_US = 10;        // HC-SR04 requires 10us trigger pulse
 constexpr uint16_t ULTRASOUND_PERIOD_US = 32000;                  // 32ms between triggers (~31.25 Hz)
+constexpr uint16_t ULTRASOUND_READ_OFFSET_US = 2000;              // Read distances 2ms before next trigger
 constexpr uint32_t ULTRASOUND_TIMER_RESOLUTION_HZ = 20000000;     // 20MHz (same as ESC, 0.05us per tick)
 constexpr uint32_t ULTRASOUND_CAPTURE_RESOLUTION_HZ = 20000000;   // 20MHz (same as ESC, 0.05us per tick)
 

@@ -22,13 +22,14 @@ struct PWMOutputHandles {
     mcpwm_gen_handle_t gen;
 };
 
-// Create PWM timer and outputs
+// Create square wave PWM timer and outputs
 // - Creates timer with specified period
 // - Loops through outputs array for num_outputs elements
 // - For each output: creates operator, comparator, generator
+// - Configures square wave: HIGH on timer empty, LOW on compare match
 // - Starts timer running continuously
 // - Returns timer handle, fills handles_out array with output handles
-mcpwm_timer_handle_t createPWMGenerator(
+mcpwm_timer_handle_t createSquareWavePWMGenerator(
     uint8_t group_id,
     uint32_t resolution_hz,
     uint32_t period_ticks,
