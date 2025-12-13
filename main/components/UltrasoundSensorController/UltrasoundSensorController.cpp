@@ -29,17 +29,15 @@ void UltrasoundSensorController::init() {
     mcpwm_new_capture_timer(&cap_timer_config, &capture_timer);
 
     // Create trigger pulse using shared utility (single output)
-    PWMOutputConfig trigger_outputs[2] = {
-        {ULTRASOUND_TRIGGER_PIN, ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS},
-        {0, 0}  // Null terminator
-    };
+    PWMOutputConfig trigger_output = {ULTRASOUND_TRIGGER_PIN, ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS};
     PWMOutputHandles trigger_handles;
 
     trigger_timer = createPWMGenerator(
         ULTRASOUND_MCPWM_GROUP,
         ULTRASOUND_TIMER_RESOLUTION_HZ,
         ULTRASOUND_PERIOD_TICKS,
-        trigger_outputs,
+        &trigger_output,
+        1,
         &trigger_handles
     );
 
@@ -132,13 +130,12 @@ uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
 
     // Sanity check: if timing has drifted significantly, recalculate
     // This catches unforeseen issues but shouldn't happen in normal operation
-    uint64_t current_time = esp_timer_get_time();
-    int64_t drift = (int64_t)(scheduled_time - current_time);
+    int64_t drift = (int64_t)(scheduled_time - esp_timer_get_time());
 
     // If drift is > 10ms off (should be ~30ms ahead), recalculate from scratch
     if (drift < 20000 || drift > 40000) {
         // Deep trouble - timing is off! Recalculate from init time
-        uint64_t time_since_init = current_time - init_time_us;
+        uint64_t time_since_init = esp_timer_get_time() - init_time_us;
         uint64_t cycles_elapsed = time_since_init / ULTRASOUND_PERIOD_US;
         scheduled_time = init_time_us + ((cycles_elapsed + 1) * ULTRASOUND_PERIOD_US) - 2000;
     }

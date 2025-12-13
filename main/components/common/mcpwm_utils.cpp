@@ -11,6 +11,7 @@ mcpwm_timer_handle_t createPWMGenerator(
     uint32_t resolution_hz,
     uint32_t period_ticks,
     const PWMOutputConfig* outputs,
+    uint8_t num_outputs,
     PWMOutputHandles* handles_out
 ) {
     // Create timer with specified period
@@ -25,8 +26,8 @@ mcpwm_timer_handle_t createPWMGenerator(
     };
     mcpwm_new_timer(&timer_config, &timer);
 
-    // Loop through outputs until gpio_pin == 0
-    for (uint8_t i = 0; outputs[i].gpio_pin != 0; i++) {
+    // Loop through outputs
+    for (uint8_t i = 0; i < num_outputs; i++) {
         // Create operator for this output
         mcpwm_operator_config_t oper_config = {
             .group_id = group_id,

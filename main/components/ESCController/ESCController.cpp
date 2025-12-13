@@ -8,7 +8,7 @@ static ESC escs[NUM_ESCS];
 
 void ESCController::init() {
     // Build output configuration array for createPWMGenerator
-    PWMOutputConfig outputs[NUM_ESCS + 1];  // +1 for null terminator
+    PWMOutputConfig outputs[NUM_ESCS];
     PWMOutputHandles output_handles[NUM_ESCS];
 
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
@@ -17,7 +17,6 @@ void ESCController::init() {
         escs[i].gpio_pin = ESC_GPIO_PINS[i];
         escs[i].pulse_ticks = ESC_THROTTLE_MIN_TICKS;
     }
-    outputs[NUM_ESCS].gpio_pin = 0;  // Null terminator
 
     // Create PWM generator for all ESCs using shared utility
     timer = createPWMGenerator(
@@ -25,6 +24,7 @@ void ESCController::init() {
         ESC_TIMER_RESOLUTION_HZ,
         ESC_PERIOD_TICKS,
         outputs,
+        NUM_ESCS,
         output_handles
     );
 
