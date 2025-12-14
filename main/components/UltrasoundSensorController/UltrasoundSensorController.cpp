@@ -61,9 +61,15 @@ void UltrasoundSensorController::init() {
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
         // Initialize sensor data from config
         sensors[i].echo_pin = ULTRASOUND_ECHO_PINS[i];
-        sensors[i].trigger_to_rise_us = ULTRASOUND_TRIGGER_TO_RISE_US[i];
         sensors[i].position = ULTRASOUND_POSITIONS[i];
         sensors[i].last_distance_mm = 0;
+
+        // Auto-calibrate if trigger_to_rise_us is 0
+        if (ULTRASOUND_TRIGGER_TO_RISE_US[i] == 0) {
+            sensors[i].trigger_to_rise_us = calibrateSensor(i);
+        } else {
+            sensors[i].trigger_to_rise_us = ULTRASOUND_TRIGGER_TO_RISE_US[i];
+        }
 
         // Create capture channel for echo pin
         // Capture falling edge only (echo pulse end)
@@ -140,6 +146,11 @@ char UltrasoundSensorController::getPosition(uint8_t sensor_index) const {
     return sensors[sensor_index].position;
 }
 
+uint16_t UltrasoundSensorController::getTriggerToRise(uint8_t sensor_index) const {
+    // No bounds checking - intentional hard failure on bad index
+    return sensors[sensor_index].trigger_to_rise_us;
+}
+
 uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
     // Most efficient: just return incremented value
     // Assumes updateDistances() is called each cycle on schedule
@@ -158,6 +169,79 @@ uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
     }
 
     return scheduled_time;
+}
+
+uint16_t UltrasoundSensorController::calibrateSensor(uint8_t sensor_index) {
+    // Create temporary capture channel for RISING edge on echo pin
+    mcpwm_cap_channel_handle_t temp_channel;
+    mcpwm_capture_channel_config_t temp_config = {
+        .gpio_num = sensors[sensor_index].echo_pin,
+        .prescale = 1,
+        .flags = {
+            .neg_edge = false,  // Don't capture falling edge
+            .pos_edge = true,   // Capture rising edge
+            .pull_up = false,
+            .pull_down = false,
+            .invert_cap_signal = false,
+            .io_loop_back = false,
+            .keep_io_conf_at_exit = false
+        }
+    };
+    mcpwm_new_capture_channel(capture_timer, &temp_config, &temp_channel);
+    mcpwm_capture_channel_enable(temp_channel);
+
+    // Collect samples
+    uint16_t samples[ULTRASOUND_CALIBRATION_SAMPLES];
+    uint16_t min_value = UINT16_MAX;
+    uint16_t max_value = 0;
+    uint32_t sum = 0;
+
+    for (uint8_t i = 0; i < ULTRASOUND_CALIBRATION_SAMPLES; i++) {
+        // Wait for one trigger cycle to complete
+        uint64_t wait_until = esp_timer_get_time() + ULTRASOUND_PERIOD_US;
+        while (esp_timer_get_time() < wait_until) {
+            // Busy wait (could use delay, but this is init-time only)
+        }
+
+        // Read captured rising edge timestamp
+        uint32_t capture_value;
+        uint32_t capture_edge;
+        if (mcpwm_capture_channel_get_last_capture(temp_channel, &capture_value, &capture_edge) == ESP_OK) {
+            // Convert ticks to microseconds
+            uint16_t rise_time_us = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
+
+            samples[i] = rise_time_us;
+            sum += rise_time_us;
+
+            if (rise_time_us < min_value) min_value = rise_time_us;
+            if (rise_time_us > max_value) max_value = rise_time_us;
+        } else {
+            // Failed to capture - retry this sample
+            i--;
+        }
+    }
+
+    // Calculate average
+    uint16_t average = sum / ULTRASOUND_CALIBRATION_SAMPLES;
+
+    // Check variance: (max - min) must be < 10% of average
+    uint16_t variance = max_value - min_value;
+    uint16_t max_allowed_variance = (average * ULTRASOUND_CALIBRATION_MAX_VARIANCE_PERCENT) / 100;
+
+    assert(variance <= max_allowed_variance &&
+           "Calibration failed: variance too high, check sensor connection or environment");
+
+    // Clean up temporary channel
+    mcpwm_capture_channel_disable(temp_channel);
+    mcpwm_del_capture_channel(temp_channel);
+
+#ifdef CALIBRATION_VERBOSE
+    printf("Sensor %d calibration: avg=%u us, min=%u, max=%u, variance=%u (%.1f%%)\n",
+           sensor_index, average, min_value, max_value, variance,
+           (100.0 * variance) / average);
+#endif
+
+    return average;
 }
 
 uint32_t UltrasoundSensorController::timeToDistance(uint32_t time_of_flight_us) const {

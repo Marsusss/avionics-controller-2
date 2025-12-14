@@ -59,8 +59,12 @@ constexpr uint32_t ULTRASOUND_CAPTURE_RESOLUTION_HZ = 20000000;   // 20MHz (same
 
 // Ultrasound Sensor Calibration (trigger to echo rise time in microseconds)
 // Accounts for cable length and sensor-specific delays
-// Set to 0 for auto-calibration at init (not yet implemented)
-constexpr uint16_t ULTRASOUND_TRIGGER_TO_RISE_US[NUM_ULTRASOUND_SENSORS] = {400, 400, 400, 400};
+// Set to 0 for auto-calibration at init
+constexpr uint16_t ULTRASOUND_TRIGGER_TO_RISE_US[NUM_ULTRASOUND_SENSORS] = {0, 0, 0, 0};  // 0 = auto-calibrate
+
+// Auto-calibration parameters
+constexpr uint8_t ULTRASOUND_CALIBRATION_SAMPLES = 10;           // Number of samples to collect
+constexpr uint8_t ULTRASOUND_CALIBRATION_MAX_VARIANCE_PERCENT = 10;  // Max variance allowed (10%)
 
 // Speed of Sound (temperature dependent, adjust as needed)
 // At 20°C: 343 m/s

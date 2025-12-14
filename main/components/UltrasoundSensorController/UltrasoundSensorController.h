@@ -44,7 +44,16 @@ public:
     // NOTE: No bounds checking - will crash on invalid index (intentional)
     char getPosition(uint8_t sensor_index) const;
 
+    // Get calibrated trigger-to-rise time for a sensor in microseconds
+    // NOTE: No bounds checking - will crash on invalid index (intentional)
+    uint16_t getTriggerToRise(uint8_t sensor_index) const;
+
 private:
+    // Auto-calibrate trigger-to-rise time for a sensor
+    // Returns average trigger-to-rise time in microseconds
+    // Asserts if variance is too high (calibration failed)
+    uint16_t calibrateSensor(uint8_t sensor_index);
+
     // Calculate distance from time-of-flight in microseconds
     // Returns distance in millimeters
     uint32_t timeToDistance(uint32_t time_of_flight_us) const;
