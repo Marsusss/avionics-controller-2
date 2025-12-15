@@ -3,17 +3,17 @@
 // Results can be copied to config.h ULTRASOUND_TRIGGER_TO_RISE_US
 //
 // HOW TO USE:
-// 1. Set all ULTRASOUND_TRIGGER_TO_RISE_US values to 0 in config.h
+// 1. Set ULTRASOUND_AUTO_CALIBRATE = true in config.h
 // 2. Rename main/main.cpp to main/main_normal.cpp (temporary)
 // 3. Rename main/main_calibration.cpp to main/main.cpp
 // 4. Build and flash: idf.py build flash monitor
 // 5. Observe calibration output on serial console
-// 6. Copy printed values back to config.h
+// 6. Copy printed values to config.h, set ULTRASOUND_AUTO_CALIBRATE = false
 // 7. Restore filenames (main.cpp ↔ main_calibration.cpp)
 // 8. Rebuild and flash normal program
 //
 // EXPECTED OUTPUT:
-// - Per-sensor: avg, min, max, variance percentage
+// - Per-sensor: avg, min, max, range percentage
 // - Final: ready-to-copy config.h line
 // - Continuous: distance readings for verification
 

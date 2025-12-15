@@ -49,10 +49,18 @@ public:
     uint16_t getTriggerToRise(uint8_t sensor_index) const;
 
 private:
-    // Auto-calibrate trigger-to-rise time for a sensor
-    // Returns average trigger-to-rise time in microseconds
-    // Asserts if variance is too high (calibration failed)
-    uint16_t calibrateSensor(uint8_t sensor_index);
+    // Capture edge timestamps from multiple channels over one trigger period
+    // Waits for one full trigger cycle, then polls all channels
+    // Returns number of successful captures
+    uint8_t captureEdgeTimestamps(
+        mcpwm_cap_channel_handle_t* channels,
+        uint8_t num_channels,
+        uint16_t* timestamps_out_us  // Output: timestamps in microseconds
+    );
+
+    // Auto-calibrate trigger-to-rise time for all sensors in parallel
+    // Asserts if range is too high for any sensor (calibration failed)
+    void calibrateSensors();
 
     // Calculate distance from time-of-flight in microseconds
     // Returns distance in millimeters

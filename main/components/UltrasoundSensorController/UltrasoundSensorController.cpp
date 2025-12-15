@@ -13,6 +13,9 @@
 #include "esp_timer.h"
 #endif
 
+// NOTE: No bounds checking on sensor indices - intentional hard failure on bad index
+// This follows "hard failures over silent errors" design principle
+
 // HC-SR04 sensor array - compile-time fixed size, initialized in init()
 static HC_SR04 sensors[NUM_ULTRASOUND_SENSORS];
 
@@ -59,17 +62,12 @@ void UltrasoundSensorController::init() {
 
     // Configure each sensor's capture channel
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
-        // Initialize sensor data from config
         sensors[i].echo_pin = ULTRASOUND_ECHO_PINS[i];
         sensors[i].position = ULTRASOUND_POSITIONS[i];
         sensors[i].last_distance_mm = 0;
 
-        // Auto-calibrate if trigger_to_rise_us is 0
-        if (ULTRASOUND_TRIGGER_TO_RISE_US[i] == 0) {
-            sensors[i].trigger_to_rise_us = calibrateSensor(i);
-        } else {
-            sensors[i].trigger_to_rise_us = ULTRASOUND_TRIGGER_TO_RISE_US[i];
-        }
+        // Set trigger-to-rise from config (will be overwritten if auto-calibrating)
+        sensors[i].trigger_to_rise_us = ULTRASOUND_TRIGGER_TO_RISE_US[i];
 
         // Create capture channel for echo pin
         // Capture falling edge only (echo pulse end)
@@ -92,6 +90,11 @@ void UltrasoundSensorController::init() {
         mcpwm_capture_channel_enable(sensors[i].cap_channel);
     }
 
+    // Auto-calibrate all sensors if enabled
+    if (ULTRASOUND_AUTO_CALIBRATE) {
+        calibrateSensors();
+    }
+
     // Enable and start capture timer (trigger timer already started by createSquareWavePWMGenerator)
     mcpwm_capture_timer_enable(capture_timer);
     mcpwm_capture_timer_start(capture_timer);
@@ -108,46 +111,32 @@ void UltrasoundSensorController::updateDistances() {
         uint32_t capture_value;
         uint32_t capture_edge;
 
-        // Get the latest captured value (falling edge timestamp)
-        // This reads hardware capture register without using interrupts
         if (mcpwm_capture_channel_get_last_capture(sensors[i].cap_channel, &capture_value, &capture_edge) == ESP_OK) {
-            // Capture timer is synced to trigger timer and resets to 0 on every trigger
+            // Capture timer synced to trigger timer, resets to 0 on every trigger
             // capture_value = time from trigger HIGH to echo LOW
-            // This includes: trigger_to_rise_us + actual_sound_travel_time
-            uint32_t capture_ticks = capture_value;
-
-            // Convert ticks to microseconds (at 20MHz resolution, 1 tick = 0.05us)
-            uint32_t total_time_us = capture_ticks / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
+            uint32_t total_time_us = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
             // Subtract trigger-to-rise time to get actual sound travel time
-            // trigger_to_rise_us accounts for: cable delay + HC-SR04 internal delay
-            // This should never be negative - if it is, calibration is wrong or data is invalid
             assert(total_time_us > sensors[i].trigger_to_rise_us &&
                    "Capture time less than trigger-to-rise time: invalid measurement or wrong calibration");
 
             uint32_t time_of_flight_us = total_time_us - sensors[i].trigger_to_rise_us;
-
-            // Calculate and store distance
             sensors[i].last_distance_mm = timeToDistance(time_of_flight_us);
         }
     }
 
-    // Update next action time for next cycle (no need to update trigger timestamp - hardware synced)
     next_action_time_us += ULTRASOUND_PERIOD_US;
 }
 
 uint32_t UltrasoundSensorController::getDistance(uint8_t sensor_index) const {
-    // No bounds checking - intentional hard failure on bad index
     return sensors[sensor_index].last_distance_mm;
 }
 
 char UltrasoundSensorController::getPosition(uint8_t sensor_index) const {
-    // No bounds checking - intentional hard failure on bad index
     return sensors[sensor_index].position;
 }
 
 uint16_t UltrasoundSensorController::getTriggerToRise(uint8_t sensor_index) const {
-    // No bounds checking - intentional hard failure on bad index
     return sensors[sensor_index].trigger_to_rise_us;
 }
 
@@ -171,77 +160,106 @@ uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
     return scheduled_time;
 }
 
-uint16_t UltrasoundSensorController::calibrateSensor(uint8_t sensor_index) {
-    // Create temporary capture channel for RISING edge on echo pin
-    mcpwm_cap_channel_handle_t temp_channel;
-    mcpwm_capture_channel_config_t temp_config = {
-        .gpio_num = sensors[sensor_index].echo_pin,
-        .prescale = 1,
-        .flags = {
-            .neg_edge = false,  // Don't capture falling edge
-            .pos_edge = true,   // Capture rising edge
-            .pull_up = false,
-            .pull_down = false,
-            .invert_cap_signal = false,
-            .io_loop_back = false,
-            .keep_io_conf_at_exit = false
-        }
-    };
-    mcpwm_new_capture_channel(capture_timer, &temp_config, &temp_channel);
-    mcpwm_capture_channel_enable(temp_channel);
+uint8_t UltrasoundSensorController::captureEdgeTimestamps(
+    mcpwm_cap_channel_handle_t* channels,
+    uint8_t num_channels,
+    uint16_t* timestamps_out_us
+) {
+    // Wait for one trigger cycle to complete
+    uint64_t wait_until = esp_timer_get_time() + ULTRASOUND_PERIOD_US;
+    while (esp_timer_get_time() < wait_until) {}
 
-    // Collect samples
-    uint16_t samples[ULTRASOUND_CALIBRATION_SAMPLES];
-    uint16_t min_value = UINT16_MAX;
-    uint16_t max_value = 0;
-    uint32_t sum = 0;
-
-    for (uint8_t i = 0; i < ULTRASOUND_CALIBRATION_SAMPLES; i++) {
-        // Wait for one trigger cycle to complete
-        uint64_t wait_until = esp_timer_get_time() + ULTRASOUND_PERIOD_US;
-        while (esp_timer_get_time() < wait_until) {
-            // Busy wait (could use delay, but this is init-time only)
-        }
-
-        // Read captured rising edge timestamp
+    // Poll all channels and capture timestamps
+    uint8_t successful_captures = 0;
+    for (uint8_t i = 0; i < num_channels; i++) {
         uint32_t capture_value;
         uint32_t capture_edge;
-        if (mcpwm_capture_channel_get_last_capture(temp_channel, &capture_value, &capture_edge) == ESP_OK) {
-            // Convert ticks to microseconds
-            uint16_t rise_time_us = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
-            samples[i] = rise_time_us;
-            sum += rise_time_us;
-
-            if (rise_time_us < min_value) min_value = rise_time_us;
-            if (rise_time_us > max_value) max_value = rise_time_us;
+        if (mcpwm_capture_channel_get_last_capture(channels[i], &capture_value, &capture_edge) == ESP_OK) {
+            timestamps_out_us[i] = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
+            successful_captures++;
         } else {
-            // Failed to capture - retry this sample
-            i--;
+            timestamps_out_us[i] = 0;  // Mark failed capture
         }
     }
 
-    // Calculate average
-    uint16_t average = sum / ULTRASOUND_CALIBRATION_SAMPLES;
+    return successful_captures;
+}
 
-    // Check variance: (max - min) must be < 10% of average
-    uint16_t variance = max_value - min_value;
-    uint16_t max_allowed_variance = (average * ULTRASOUND_CALIBRATION_MAX_VARIANCE_PERCENT) / 100;
+void UltrasoundSensorController::calibrateSensors() {
+    // Create temporary capture channels for RISING edge on all echo pins (parallel setup)
+    mcpwm_cap_channel_handle_t temp_channels[NUM_ULTRASOUND_SENSORS];
 
-    assert(variance <= max_allowed_variance &&
-           "Calibration failed: variance too high, check sensor connection or environment");
+    for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
+        mcpwm_capture_channel_config_t temp_config = {
+            .gpio_num = sensors[i].echo_pin,
+            .prescale = 1,
+            .flags = {
+                .neg_edge = false,
+                .pos_edge = true,  // Capture rising edge for calibration
+                .pull_up = false,
+                .pull_down = false,
+                .invert_cap_signal = false,
+                .io_loop_back = false,
+                .keep_io_conf_at_exit = false
+            }
+        };
+        mcpwm_new_capture_channel(capture_timer, &temp_config, &temp_channels[i]);
+        mcpwm_capture_channel_enable(temp_channels[i]);
+    }
 
-    // Clean up temporary channel
-    mcpwm_capture_channel_disable(temp_channel);
-    mcpwm_del_capture_channel(temp_channel);
+    // Collect samples for all sensors in parallel
+    uint16_t samples[NUM_ULTRASOUND_SENSORS][ULTRASOUND_CALIBRATION_SAMPLES];
+    uint16_t timestamps[NUM_ULTRASOUND_SENSORS];
+
+    for (uint8_t sample = 0; sample < ULTRASOUND_CALIBRATION_SAMPLES; sample++) {
+        uint8_t captured = captureEdgeTimestamps(temp_channels, NUM_ULTRASOUND_SENSORS, timestamps);
+
+        // Retry if not all sensors captured successfully
+        if (captured < NUM_ULTRASOUND_SENSORS) {
+            sample--;
+            continue;
+        }
+
+        // Store samples
+        for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
+            samples[i][sample] = timestamps[i];
+        }
+    }
+
+    // Calculate statistics and validate for each sensor
+    for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
+        uint16_t min_value = UINT16_MAX;
+        uint16_t max_value = 0;
+        uint32_t sum = 0;
+
+        for (uint8_t sample = 0; sample < ULTRASOUND_CALIBRATION_SAMPLES; sample++) {
+            uint16_t value = samples[i][sample];
+            sum += value;
+            if (value < min_value) min_value = value;
+            if (value > max_value) max_value = value;
+        }
+
+        uint16_t average = sum / ULTRASOUND_CALIBRATION_SAMPLES;
+        uint16_t range = max_value - min_value;
+        uint16_t max_allowed_range = (average * ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT) / 100;
+
+        assert(range <= max_allowed_range &&
+               "Calibration failed: range too high, check sensor connection or environment");
+
+        sensors[i].trigger_to_rise_us = average;
 
 #ifdef CALIBRATION_VERBOSE
-    printf("Sensor %d calibration: avg=%u us, min=%u, max=%u, variance=%u (%.1f%%)\n",
-           sensor_index, average, min_value, max_value, variance,
-           (100.0 * variance) / average);
+        printf("Sensor %d calibration: avg=%u us, min=%u, max=%u, range=%u (%.1f%%)\n",
+               i, average, min_value, max_value, range, (100.0 * range) / average);
 #endif
+    }
 
-    return average;
+    // Clean up temporary channels
+    for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
+        mcpwm_capture_channel_disable(temp_channels[i]);
+        mcpwm_del_capture_channel(temp_channels[i]);
+    }
 }
 
 uint32_t UltrasoundSensorController::timeToDistance(uint32_t time_of_flight_us) const {
