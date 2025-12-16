@@ -8,6 +8,8 @@ typedef void* mcpwm_timer_handle_t;
 typedef void* mcpwm_oper_handle_t;
 typedef void* mcpwm_cmpr_handle_t;
 typedef void* mcpwm_gen_handle_t;
+typedef void* mcpwm_cap_timer_handle_t;
+typedef void* mcpwm_cap_channel_handle_t;
 
 // Single PWM output configuration
 struct PWMOutputConfig {
@@ -20,6 +22,13 @@ struct PWMOutputHandles {
     mcpwm_oper_handle_t oper;
     mcpwm_cmpr_handle_t cmpr;
     mcpwm_gen_handle_t gen;
+};
+
+// Single capture channel configuration
+struct CaptureChannelConfig {
+    uint8_t gpio_pin;
+    bool capture_rising_edge;
+    bool capture_falling_edge;
 };
 
 // Create square wave PWM timer and outputs
@@ -35,7 +44,15 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(
     uint32_t period_ticks,
     const PWMOutputConfig* outputs,
     uint8_t num_outputs,
-    PWMOutputHandles* handles_out    // Caller-provided array for output handles
+    PWMOutputHandles* handles_out
+);
+
+// Create and enable capture channels
+void createCaptureChannels(
+    mcpwm_cap_timer_handle_t capture_timer,
+    const CaptureChannelConfig* configs,
+    uint8_t num_channels,
+    mcpwm_cap_channel_handle_t* channels_out
 );
 
 #endif // MCPWM_UTILS_H

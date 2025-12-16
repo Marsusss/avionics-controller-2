@@ -1,9 +1,11 @@
 #include "mcpwm_utils.h"
 
 #ifdef TESTING_MODE
-#include "../../../mocks/mock_mcpwm_utils.h"
+#include "../../../mocks/mock_mcpwm.h"
+#include "../../../mocks/mock_mcpwm_cap.h"
 #else
 #include "driver/mcpwm_prelude.h"
+#include "driver/mcpwm_cap.h"
 #endif
 
 mcpwm_timer_handle_t createSquareWavePWMGenerator(
@@ -70,4 +72,33 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(
     mcpwm_timer_start_stop(timer, MCPWM_TIMER_START_NO_STOP);
 
     return timer;
+}
+
+void createCaptureChannels(
+    mcpwm_cap_timer_handle_t capture_timer,
+    const CaptureChannelConfig* configs,
+    uint8_t num_channels,
+    mcpwm_cap_channel_handle_t* channels_out
+) {
+    // Loop through channel configurations
+    for (uint8_t i = 0; i < num_channels; i++) {
+        // Create capture channel with specified edge detection
+        mcpwm_capture_channel_config_t cap_ch_config = {
+            .gpio_num = configs[i].gpio_pin,
+            .prescale = 1,
+            .flags = {
+                .neg_edge = configs[i].capture_falling_edge,
+                .pos_edge = configs[i].capture_rising_edge,
+                .pull_up = false,
+                .pull_down = false,
+                .invert_cap_signal = false,
+                .io_loop_back = false,
+                .keep_io_conf_at_exit = false
+            }
+        };
+        mcpwm_new_capture_channel(capture_timer, &cap_ch_config, &channels_out[i]);
+
+        // Enable capture channel (polling-based, no callback)
+        mcpwm_capture_channel_enable(channels_out[i]);
+    }
 }
