@@ -3,9 +3,11 @@
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_mcpwm.h"
 #include "../../../mocks/mock_mcpwm_cap.h"
+#include "../../../mocks/mock_mcpwm_sync.h"
 #else
 #include "driver/mcpwm_prelude.h"
 #include "driver/mcpwm_cap.h"
+#include "driver/mcpwm_sync.h"
 #endif
 
 mcpwm_timer_handle_t createSquareWavePWMGenerator(
@@ -76,19 +78,19 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(
 
 void createCaptureChannels(
     mcpwm_cap_timer_handle_t capture_timer,
-    const CaptureChannelConfig* configs,
+    const uint8_t* gpio_pins,
     uint8_t num_channels,
+    bool capture_rising_edge,
+    bool capture_falling_edge,
     mcpwm_cap_channel_handle_t* channels_out
 ) {
-    // Loop through channel configurations
     for (uint8_t i = 0; i < num_channels; i++) {
-        // Create capture channel with specified edge detection
         mcpwm_capture_channel_config_t cap_ch_config = {
-            .gpio_num = configs[i].gpio_pin,
+            .gpio_num = gpio_pins[i],
             .prescale = 1,
             .flags = {
-                .neg_edge = configs[i].capture_falling_edge,
-                .pos_edge = configs[i].capture_rising_edge,
+                .neg_edge = capture_falling_edge,
+                .pos_edge = capture_rising_edge,
                 .pull_up = false,
                 .pull_down = false,
                 .invert_cap_signal = false,
@@ -97,8 +99,80 @@ void createCaptureChannels(
             }
         };
         mcpwm_new_capture_channel(capture_timer, &cap_ch_config, &channels_out[i]);
-
-        // Enable capture channel (polling-based, no callback)
         mcpwm_capture_channel_enable(channels_out[i]);
     }
+}
+
+void syncCaptureTimerToTrigger(
+    mcpwm_timer_handle_t trigger_timer,
+    mcpwm_cap_timer_handle_t capture_timer,
+    mcpwm_sync_handle_t* sync_source_out
+) {
+    // Create sync source from trigger timer
+    mcpwm_timer_sync_src_config_t sync_config = {
+        .timer_event = MCPWM_TIMER_EVENT_EMPTY,
+        .flags = {}
+    };
+    mcpwm_new_timer_sync_src(trigger_timer, &sync_config, sync_source_out);
+
+    // Synchronize capture timer to trigger timer
+    mcpwm_capture_timer_sync_phase_config_t cap_sync_config = {
+        .sync_src = *sync_source_out,
+        .count_value = 0,
+        .direction = MCPWM_TIMER_DIRECTION_UP
+    };
+    mcpwm_capture_timer_set_phase_on_sync(capture_timer, &cap_sync_config);
+}
+
+void createSynchronizedTriggerAndCapture(
+    uint8_t group_id,
+    uint32_t resolution_hz,
+    uint32_t period_ticks,
+    uint8_t trigger_pin,
+    uint32_t trigger_pulse_width_ticks,
+    const uint8_t* capture_pins,
+    uint8_t num_capture_channels,
+    bool capture_rising_edge,
+    bool capture_falling_edge,
+    SynchronizedCaptureHandles* handles_out,
+    mcpwm_cap_channel_handle_t* capture_channels_out
+) {
+    // Create capture timer
+    mcpwm_capture_timer_config_t cap_timer_config = {
+        .group_id = group_id,
+        .clk_src = MCPWM_CAPTURE_CLK_SRC_DEFAULT,
+        .flags = {}
+    };
+    mcpwm_new_capture_timer(&cap_timer_config, &handles_out->capture_timer);
+
+    // Create trigger pulse generator
+    PWMOutputConfig trigger_output = {trigger_pin, trigger_pulse_width_ticks};
+    PWMOutputHandles trigger_handles;
+    handles_out->trigger_timer = createSquareWavePWMGenerator(
+        group_id, resolution_hz, period_ticks,
+        &trigger_output, 1, &trigger_handles
+    );
+    handles_out->trigger_oper = trigger_handles.oper;
+    handles_out->trigger_gen = trigger_handles.gen;
+
+    // Sync capture timer to trigger timer
+    syncCaptureTimerToTrigger(
+        handles_out->trigger_timer,
+        handles_out->capture_timer,
+        &handles_out->sync_source
+    );
+
+    // Create capture channels
+    createCaptureChannels(
+        handles_out->capture_timer,
+        capture_pins,
+        num_capture_channels,
+        capture_rising_edge,
+        capture_falling_edge,
+        capture_channels_out
+    );
+
+    // Enable and start capture timer
+    mcpwm_capture_timer_enable(handles_out->capture_timer);
+    mcpwm_capture_timer_start(handles_out->capture_timer);
 }

@@ -20,64 +20,38 @@
 static HC_SR04 sensors[NUM_ULTRASOUND_SENSORS];
 
 void UltrasoundSensorController::init() {
-    // Create capture timer (shared for all echo captures)
-    mcpwm_capture_timer_config_t cap_timer_config = {
-        .group_id = ULTRASOUND_MCPWM_GROUP,
-        .clk_src = MCPWM_CAPTURE_CLK_SRC_DEFAULT,
-        .flags = {}
-    };
-    mcpwm_new_capture_timer(&cap_timer_config, &capture_timer);
-
-    // Create trigger pulse using shared utility (single output)
-    PWMOutputConfig trigger_output = {ULTRASOUND_TRIGGER_PIN, ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS};
-    PWMOutputHandles trigger_handles;
-
-    trigger_timer = createSquareWavePWMGenerator(
-        ULTRASOUND_MCPWM_GROUP,
-        ULTRASOUND_TIMER_RESOLUTION_HZ,
-        ULTRASOUND_PERIOD_TICKS,
-        &trigger_output,
-        1,
-        &trigger_handles
-    );
-
-    trigger_oper = trigger_handles.oper;
-    trigger_gen = trigger_handles.gen;
-
-    // Create sync source from trigger timer (triggers on timer empty = start of period)
-    mcpwm_timer_sync_src_config_t sync_config = {
-        .timer_event = MCPWM_TIMER_EVENT_EMPTY,  // Sync when trigger timer starts
-        .flags = {}
-    };
-    mcpwm_new_timer_sync_src(trigger_timer, &sync_config, &sync_source);
-
-    // Synchronize capture timer to trigger timer
-    // Every time trigger timer resets (starts new trigger pulse), capture timer resets to 0
-    mcpwm_capture_timer_sync_phase_config_t cap_sync_config = {
-        .sync_src = sync_source,
-        .count_value = 0,  // Reset capture timer to 0 on sync
-        .direction = MCPWM_TIMER_DIRECTION_UP
-    };
-    mcpwm_capture_timer_set_phase_on_sync(capture_timer, &cap_sync_config);
-
-    // Build capture channel configurations and initialize sensor data
-    CaptureChannelConfig cap_configs[NUM_ULTRASOUND_SENSORS];
-    mcpwm_cap_channel_handle_t cap_channels[NUM_ULTRASOUND_SENSORS];
-
+    // Initialize sensor data
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
         sensors[i].echo_pin = ULTRASOUND_ECHO_PINS[i];
         sensors[i].position = ULTRASOUND_POSITIONS[i];
         sensors[i].last_distance_mm = 0;
         sensors[i].trigger_to_rise_us = ULTRASOUND_TRIGGER_TO_RISE_US[i];
-
-        // Configure to capture falling edge only (echo pulse end)
-        cap_configs[i].gpio_pin = sensors[i].echo_pin;
-        cap_configs[i].capture_rising_edge = false;
-        cap_configs[i].capture_falling_edge = true;
     }
 
-    // Create and enable all capture channels using shared utility
-    createCaptureChannels(capture_timer, cap_configs, NUM_ULTRASOUND_SENSORS, cap_channels);
+    // Create synchronized trigger and capture system
+    mcpwm_cap_channel_handle_t cap_channels[NUM_ULTRASOUND_SENSORS];
+    SynchronizedCaptureHandles handles;
+
+    createSynchronizedTriggerAndCapture(
+        ULTRASOUND_MCPWM_GROUP,
+        ULTRASOUND_TIMER_RESOLUTION_HZ,
+        ULTRASOUND_PERIOD_TICKS,
+        ULTRASOUND_TRIGGER_PIN,
+        ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS,
+        ULTRASOUND_ECHO_PINS,
+        NUM_ULTRASOUND_SENSORS,
+        false,  // capture_rising_edge
+        true,   // capture_falling_edge
+        &handles,
+        cap_channels
+    );
+
+    // Store handles
+    trigger_timer = handles.trigger_timer;
+    trigger_oper = handles.trigger_oper;
+    trigger_gen = handles.trigger_gen;
+    capture_timer = handles.capture_timer;
+    sync_source = handles.sync_source;
 
     // Store channel handles in sensor structs
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
@@ -89,13 +63,8 @@ void UltrasoundSensorController::init() {
         calibrateSensors();
     }
 
-    // Enable and start capture timer (trigger timer already started by createSquareWavePWMGenerator)
-    mcpwm_capture_timer_enable(capture_timer);
-    mcpwm_capture_timer_start(capture_timer);
-
     // Record initialization time AFTER hardware setup for accuracy
     init_time_us = esp_timer_get_time();
-    // Schedule first read: period - read_offset after init
     next_action_time_us = init_time_us + ULTRASOUND_PERIOD_US - ULTRASOUND_READ_OFFSET_US;
 }
 
@@ -161,18 +130,16 @@ void UltrasoundSensorController::captureEdgeTimestamps(
 }
 
 void UltrasoundSensorController::calibrateSensors() {
-    // Build temporary capture channel configurations for RISING edge calibration
-    CaptureChannelConfig temp_configs[NUM_ULTRASOUND_SENSORS];
+    // Create temporary capture channels for RISING edge calibration
     mcpwm_cap_channel_handle_t temp_channels[NUM_ULTRASOUND_SENSORS];
-
-    for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
-        temp_configs[i].gpio_pin = sensors[i].echo_pin;
-        temp_configs[i].capture_rising_edge = true;   // Capture rising edge for calibration
-        temp_configs[i].capture_falling_edge = false;
-    }
-
-    // Create and enable all temporary channels using shared utility
-    createCaptureChannels(capture_timer, temp_configs, NUM_ULTRASOUND_SENSORS, temp_channels);
+    createCaptureChannels(
+        capture_timer,
+        ULTRASOUND_ECHO_PINS,
+        NUM_ULTRASOUND_SENSORS,
+        true,   // capture_rising_edge
+        false,  // capture_falling_edge
+        temp_channels
+    );
 
     // Collect samples for all sensors in parallel
     uint16_t samples[NUM_ULTRASOUND_SENSORS][ULTRASOUND_CALIBRATION_SAMPLES];
