@@ -3,6 +3,12 @@
 #include "../../config.h"
 #include <cassert>
 
+#ifdef TESTING_MODE
+#include "../../../mocks/mock_mcpwm_utils.h"
+#else
+#include "driver/mcpwm_cmpr.h"
+#endif
+
 // ESC array - compile-time fixed size, initialized in init()
 static ESC escs[NUM_ESCS];
 

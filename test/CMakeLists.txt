@@ -10,7 +10,7 @@ set(MOCK_SOURCES
     ../mocks/mock_gpio.cpp
     ../mocks/mock_freertos.cpp
     ../mocks/mock_rmt.cpp
-    ../mocks/mock_mcpwm.cpp
+    ../mocks/mock_mcpwm_utils.cpp
 )
 
 # Main sources (excluding app_main which has the infinite loop)

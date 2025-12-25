@@ -10,59 +10,23 @@ TEST(testESCControllerInit) {
 
     controller.init();
 
-    // Count MCPWM function calls
-    int timer_count = 0;
-    int operator_count = 0;
-    int connect_count = 0;
-    int comparator_count = 0;
-    int set_compare_count = 0;
-    int generator_count = 0;
-    int timer_event_count = 0;
-    int compare_event_count = 0;
-    int timer_enable_count = 0;
-    int timer_start_count = 0;
+    // Should call createSquareWavePWMGenerator once
+    ASSERT_EQ(1, static_cast<int>(g_mock_events.size()));
+    ASSERT_EQ("createSquareWavePWMGenerator", g_mock_events[0].function_name);
 
-    for (const auto& event : g_mock_events) {
-        if (event.function_name == "mcpwm_new_timer") timer_count++;
-        if (event.function_name == "mcpwm_new_operator") operator_count++;
-        if (event.function_name == "mcpwm_operator_connect_timer") connect_count++;
-        if (event.function_name == "mcpwm_new_comparator") comparator_count++;
-        if (event.function_name == "mcpwm_comparator_set_compare_value") set_compare_count++;
-        if (event.function_name == "mcpwm_new_generator") generator_count++;
-        if (event.function_name == "mcpwm_generator_set_action_on_timer_event") timer_event_count++;
-        if (event.function_name == "mcpwm_generator_set_action_on_compare_event") compare_event_count++;
-        if (event.function_name == "mcpwm_timer_enable") timer_enable_count++;
-        if (event.function_name == "mcpwm_timer_start_stop") timer_start_count++;
-    }
+    // Verify parameters passed to createSquareWavePWMGenerator
+    const auto& event = g_mock_events[0];
+    ASSERT_CONTAINS(event.input_json, R"("group_id": 0)");
+    ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)");  // 20MHz
+    ASSERT_CONTAINS(event.input_json, R"("period_ticks": 400000)");     // 20ms
+    ASSERT_CONTAINS(event.input_json, R"("num_outputs": 4)");           // 4 ESCs
 
-    // Verify call counts
-    ASSERT_EQ(1, timer_count);          // 1 shared timer
-    ASSERT_EQ(4, operator_count);       // 4 operators (one per ESC)
-    ASSERT_EQ(4, connect_count);        // 4 connections
-    ASSERT_EQ(4, comparator_count);     // 4 comparators
-    ASSERT_EQ(4, set_compare_count);    // 4 initial compare values
-    ASSERT_EQ(4, generator_count);      // 4 generators
-    ASSERT_EQ(4, timer_event_count);    // 4 timer event actions
-    ASSERT_EQ(4, compare_event_count);  // 4 compare event actions
-    ASSERT_EQ(1, timer_enable_count);   // 1 timer enable
-    ASSERT_EQ(1, timer_start_count);    // 1 timer start
-
-    // Verify timer configuration
-    for (const auto& event : g_mock_events) {
-        if (event.function_name == "mcpwm_new_timer") {
-            ASSERT_CONTAINS(event.input_json, R"("group_id": 0)");
-            ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)");  // 20MHz
-            ASSERT_CONTAINS(event.input_json, R"("count_mode": 0)");  // UP mode
-            ASSERT_CONTAINS(event.input_json, R"("period_ticks": 400000)");  // 20ms
-        }
-    }
-
-    // Verify initial compare values (all should be 20000 = 0% throttle)
-    for (const auto& event : g_mock_events) {
-        if (event.function_name == "mcpwm_comparator_set_compare_value") {
-            ASSERT_CONTAINS(event.input_json, R"("cmp_value": 20000)");
-        }
-    }
+    // Verify all 4 outputs configured with correct pins and initial pulse width
+    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 1)");
+    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 2)");
+    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 3)");
+    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 4)");
+    ASSERT_CONTAINS(event.input_json, R"("pulse_width_ticks": 20000)");  // 0% throttle = 1ms = 20000 ticks
 }
 
 TEST(testSetAllThrottle) {
@@ -99,13 +63,13 @@ TEST(testSetAllThrottle) {
 }
 
 int main() {
-    std::cout << "Running ESC Controller Tests (MCPWM)..." << std::endl;
-    std::cout << "========================================" << std::endl;
+    std::cout << "Running ESC Controller Tests..." << std::endl;
+    std::cout << "==================================" << std::endl;
 
     RUN_TEST(testESCControllerInit);
     RUN_TEST(testSetAllThrottle);
 
-    std::cout << "========================================" << std::endl;
+    std::cout << "==================================" << std::endl;
     std::cout << "All tests passed!" << std::endl;
 
     return 0;
