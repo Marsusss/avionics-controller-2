@@ -11,6 +11,8 @@ set(MOCK_SOURCES
     ../mocks/mock_freertos.cpp
     ../mocks/mock_rmt.cpp
     ../mocks/mock_mcpwm_utils.cpp
+    ../mocks/mock_mcpwm_cap.cpp
+    ../mocks/mock_time.cpp
 )
 
 # Main sources (excluding app_main which has the infinite loop)
@@ -57,5 +59,25 @@ target_compile_definitions(test_esc_controller PRIVATE
 )
 
 target_compile_options(test_esc_controller PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+# Test executable for Ultrasound Sensor Controller
+add_executable(test_ultrasound_sensor_controller
+    test_ultrasound_sensor_controller.cpp
+    ../main/components/UltrasoundSensorController/UltrasoundSensorController.cpp
+    ${MOCK_SOURCES}
+)
+
+target_include_directories(test_ultrasound_sensor_controller PRIVATE
+    ../main
+    ../mocks
+)
+
+target_compile_definitions(test_ultrasound_sensor_controller PRIVATE
+    TESTING_MODE=1
+)
+
+target_compile_options(test_ultrasound_sensor_controller PRIVATE
     -Wall -Wextra -Wpedantic
 )

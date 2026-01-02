@@ -13,6 +13,8 @@ echo "================="
 ./test_led_blink
 echo ""
 ./test_esc_controller
+echo ""
+./test_ultrasound_sensor_controller
 
 echo ""
 echo "Test build and execution complete!"
