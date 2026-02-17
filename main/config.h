@@ -18,6 +18,14 @@ constexpr uint32_t LED_OFF_TIME_MS = 2000;
 // Timer clock: APB1 timers run at 84MHz on STM32F405 (168MHz / 2, but timer
 // clock is doubled when APB prescaler != 1, so effectively 84MHz).
 // We prescale to get a convenient tick rate.
+//
+// RESOLUTION NOTE: All timers are prescaled to 1MHz for simplicity (ticks == microseconds).
+// This trades resolution for readability:
+//   - ESC: 1000 throttle steps (0.1% resolution) vs 20000 at 20MHz (0.005%)
+//   - Capture: 1us precision (~0.17mm) vs 0.05us at 20MHz (~0.009mm)
+// Both are well within hardware tolerances (ESCs resolve ~1000 steps, HC-SR04 accuracy +-3mm).
+// To increase resolution: change prescaler to (TIMER_CLOCK_HZ / 20000000) - 1 = 3 for 20MHz,
+// then multiply all tick constants by 20 and set ULTRASOUND_CAPTURE_TICKS_PER_US = 20.
 constexpr uint32_t TIMER_CLOCK_HZ = 84000000;  // APB1 timer clock after PLL
 
 // ESC Configuration

@@ -24,7 +24,10 @@ public:
     uint16_t getTriggerToRise(uint8_t sensor_index) const;
 
 private:
-    void captureEdgeTimestamps(uint16_t* timestamps_out_us);
+    // CALIBRATION ONLY — busy-waits one trigger cycle then reads capture registers.
+    // Do NOT use outside calibrateSensors(). Normal reads go through updateDistances()
+    // which is called by the scheduler at the right time with no waiting.
+    void calibrationWaitAndCapture(uint16_t* timestamps_out_us);
     void calibrateSensors();
     uint32_t timeUsToDistanceMm(uint32_t time_of_flight_us) const;
 

@@ -84,7 +84,7 @@ uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
     return next_action_time_us;
 }
 
-void UltrasoundSensorController::captureEdgeTimestamps(uint16_t* timestamps_out_us) {
+void UltrasoundSensorController::calibrationWaitAndCapture(uint16_t* timestamps_out_us) {
     uint64_t wait_until = get_time_us() + ULTRASOUND_PERIOD_US;
     while (get_time_us() < wait_until) {}
 
@@ -102,7 +102,7 @@ void UltrasoundSensorController::calibrateSensors() {
     uint16_t timestamps[NUM_ULTRASOUND_SENSORS];
 
     for (uint8_t sample = 0; sample < ULTRASOUND_CALIBRATION_SAMPLES; sample++) {
-        captureEdgeTimestamps(timestamps);
+        calibrationWaitAndCapture(timestamps);
         for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
             samples[i][sample] = timestamps[i];
         }
