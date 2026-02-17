@@ -10,56 +10,68 @@ TEST(testESCControllerInit) {
 
     controller.init();
 
-    // Should call createSquareWavePWMGenerator once
-    ASSERT_EQ(1, static_cast<int>(g_mock_events.size()));
-    ASSERT_EQ("createSquareWavePWMGenerator", g_mock_events[0].function_name);
+    // Should see: HAL_TIM_PWM_Init, then per channel: ConfigChannel + Start
+    bool found_init = false;
+    for (const auto& e : g_mock_events) {
+        if (e.function_name == "HAL_TIM_PWM_Init") {
+            found_init = true;
+            ASSERT_CONTAINS(e.input_json, R"("prescaler": 83)");   // 84MHz / 1MHz - 1
+            ASSERT_CONTAINS(e.input_json, R"("period": 19999)");   // 20000 - 1 (ARR zero-indexed)
+            break;
+        }
+    }
+    ASSERT_EQ(true, found_init);
 
-    // Verify parameters passed to createSquareWavePWMGenerator
-    const auto& event = g_mock_events[0];
-    ASSERT_CONTAINS(event.input_json, R"("group_id": 0)");
-    ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)");  // 20MHz
-    ASSERT_CONTAINS(event.input_json, R"("period_ticks": 400000)");     // 20ms
-    ASSERT_CONTAINS(event.input_json, R"("num_outputs": 4)");           // 4 ESCs
+    // Should configure 4 channels with initial pulse = 1000 (ESC_THROTTLE_MIN_TICKS)
+    int config_count = 0;
+    for (const auto& e : g_mock_events) {
+        if (e.function_name == "HAL_TIM_PWM_ConfigChannel") {
+            ASSERT_CONTAINS(e.input_json, R"("pulse": 1000)");
+            config_count++;
+        }
+    }
+    ASSERT_EQ(NUM_ESCS, config_count);
 
-    // Verify all 4 outputs configured with correct pins and initial pulse width
-    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 1)");
-    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 2)");
-    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 3)");
-    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 4)");
-    ASSERT_CONTAINS(event.input_json, R"("pulse_width_ticks": 20000)");  // 0% throttle = 1ms = 20000 ticks
+    // Should start PWM on all 4 channels
+    int start_count = 0;
+    for (const auto& e : g_mock_events) {
+        if (e.function_name == "HAL_TIM_PWM_Start") start_count++;
+    }
+    ASSERT_EQ(NUM_ESCS, start_count);
 }
 
 TEST(testSetAllThrottle) {
     mockEventsClear();
     ESCController controller;
-
     controller.init();
     mockEventsClear();
 
-    // Test boundary and intermediate values: 0%, 25%, 50%, 100%
-    struct {
-        uint16_t throttle;
-        uint16_t expected_ticks;
-    } test_cases[] = {
-        {0, 20000},      // 0% → 1ms pulse → 20000 ticks
-        {5000, 25000},   // 25% → 1.25ms pulse → 25000 ticks
-        {10000, 30000},  // 50% → 1.5ms pulse → 30000 ticks
-        {20000, 40000}   // 100% → 2ms pulse → 40000 ticks
+    struct { uint16_t throttle; uint16_t expected_ticks; } test_cases[] = {
+        {0, 1000},     // 0% -> 1ms pulse
+        {250, 1250},   // 25% -> 1.25ms pulse
+        {500, 1500},   // 50% -> 1.5ms pulse
+        {1000, 2000}   // 100% -> 2ms pulse
     };
 
-    uint16_t throttles[NUM_ESCS] = {test_cases[0].throttle, test_cases[1].throttle,
-                                     test_cases[2].throttle, test_cases[3].throttle};
+    uint16_t throttles[NUM_ESCS] = {
+        test_cases[0].throttle, test_cases[1].throttle,
+        test_cases[2].throttle, test_cases[3].throttle
+    };
     controller.setAllThrottle(throttles);
 
-    // Should generate 4 mcpwm_comparator_set_compare_value calls
-    ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
-
-    for (int i = 0; i < 4; i++) {
-        ASSERT_EQ("mcpwm_comparator_set_compare_value", g_mock_events[i].function_name);
-        ASSERT_CONTAINS(g_mock_events[i].input_json,
-                        ("\"cmp_value\": " + std::to_string(test_cases[i].expected_ticks)).c_str());
-        ASSERT_EQ(test_cases[i].throttle, controller.getThrottle(i));
+    const char* channel_names[] = {"CH1", "CH2", "CH3", "CH4"};
+    int compare_idx = 0;
+    for (const auto& e : g_mock_events) {
+        if (e.function_name == "HAL_TIM_SetCompare") {
+            ASSERT_CONTAINS(e.input_json,
+                ("\"channel\": \"" + std::string(channel_names[compare_idx]) + "\"").c_str());
+            ASSERT_CONTAINS(e.input_json,
+                ("\"value\": " + std::to_string(test_cases[compare_idx].expected_ticks)).c_str());
+            ASSERT_EQ(test_cases[compare_idx].throttle, controller.getThrottle(compare_idx));
+            compare_idx++;
+        }
     }
+    ASSERT_EQ(4, compare_idx);
 }
 
 int main() {

@@ -1,74 +1,45 @@
 #include "ESCController.h"
-#include "../common/mcpwm_utils.h"
+#include "../common/timer_utils.h"
 #include "../../config.h"
 #include <cassert>
 
-#ifdef TESTING_MODE
-#include "../../../mocks/mock_mcpwm_utils.h"
-#else
-#include "driver/mcpwm_cmpr.h"
-#endif
-
-// ESC array - compile-time fixed size, initialized in init()
 static ESC escs[NUM_ESCS];
 
 void ESCController::init() {
-    // Build output configuration array for createPWMGenerator
-    PWMOutputConfig outputs[NUM_ESCS];
-    PWMOutputHandles output_handles[NUM_ESCS];
-
+    PWMChannelConfig channels[NUM_ESCS];
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
-        outputs[i].gpio_pin = ESC_GPIO_PINS[i];
-        outputs[i].pulse_width_ticks = ESC_THROTTLE_MIN_TICKS;  // 0% throttle
+        channels[i].gpio_pin = ESC_GPIO_PINS[i];
+        channels[i].initial_pulse_ticks = ESC_THROTTLE_MIN_TICKS;
         escs[i].gpio_pin = ESC_GPIO_PINS[i];
+        escs[i].channel_index = i;
         escs[i].pulse_ticks = ESC_THROTTLE_MIN_TICKS;
     }
 
-    // Create square wave PWM generator for all ESCs using shared utility
-    timer = createSquareWavePWMGenerator(
-        ESC_MCPWM_GROUP,
-        ESC_TIMER_RESOLUTION_HZ,
+    PWMTimerHandle handle = initPWMTimer(
+        ESC_TIMER_PRESCALER,
         ESC_PERIOD_TICKS,
-        outputs,
-        NUM_ESCS,
-        output_handles
+        channels,
+        NUM_ESCS
     );
-
-    // Store handles in ESC structs
-    for (uint8_t i = 0; i < NUM_ESCS; i++) {
-        escs[i].oper = output_handles[i].oper;
-        escs[i].cmpr = output_handles[i].cmpr;
-        escs[i].gen = output_handles[i].gen;
-    }
+    timer = handle.timer;
 }
 
 void ESCController::setThrottle(uint8_t esc_index, uint16_t throttle) {
-    // No bounds checking on esc_index - intentional hard failure on bad index
-    // Throttle MUST be in valid range [0, 20000] - hard failure otherwise
-    assert(throttle <= ESC_THROTTLE_RANGE && "Throttle value must be <= 20000");
-
-    // Update pulse width and comparator value
-    // Takes effect on next timer zero (max 20ms latency at 50Hz update rate)
+    assert(throttle <= ESC_THROTTLE_RANGE && "Throttle value must be <= ESC_THROTTLE_RANGE");
     escs[esc_index].pulse_ticks = throttleToTicks(throttle);
-    mcpwm_comparator_set_compare_value(escs[esc_index].cmpr, escs[esc_index].pulse_ticks);
+    setPWMCompare(timer, escs[esc_index].channel_index, escs[esc_index].pulse_ticks);
 }
 
 void ESCController::setAllThrottle(const uint16_t (&throttles)[NUM_ESCS]) {
-    // Array size enforced at compile time by reference parameter
-    // No bounds checking - intentional hard failure on bad index
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
         setThrottle(i, throttles[i]);
     }
 }
 
 uint16_t ESCController::getThrottle(uint8_t esc_index) const {
-    // No bounds checking - intentional hard failure on bad index
-    // Convert pulse ticks back to throttle value
     return escs[esc_index].pulse_ticks - ESC_THROTTLE_MIN_TICKS;
 }
 
 uint16_t ESCController::throttleToTicks(uint16_t throttle) const {
-    // Map throttle (0-20000) to pulse width (20000-40000 ticks)
-    // 0.005% resolution at 20MHz timer frequency
     return ESC_THROTTLE_MIN_TICKS + throttle;
 }

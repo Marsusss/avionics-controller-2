@@ -2,48 +2,32 @@
 #define ESC_CONTROLLER_H
 
 #include <cstdint>
-#include "../../config.h"  // For NUM_ESCS and ESC timing constants
+#include "../../config.h"
 
-// Forward declarations for MCPWM types
-typedef void* mcpwm_timer_handle_t;
-typedef void* mcpwm_oper_handle_t;
-typedef void* mcpwm_cmpr_handle_t;
-typedef void* mcpwm_gen_handle_t;
+typedef void* TIM_HandleTypeDef_ptr;
 
-// Individual ESC representation
 struct ESC {
-    uint8_t gpio_pin;               // GPIO pin number
-    mcpwm_oper_handle_t oper;       // MCPWM operator handle
-    mcpwm_cmpr_handle_t cmpr;       // MCPWM comparator handle (controls pulse width)
-    mcpwm_gen_handle_t gen;         // MCPWM generator handle (outputs PWM)
-    uint16_t pulse_ticks;           // Current pulse width in timer ticks (20000-40000)
+    uint8_t gpio_pin;
+    uint8_t channel_index;  // 0-3 mapping to TIM CH1-CH4
+    uint16_t pulse_ticks;   // Current pulse width in ticks (1000-2000 at 1MHz)
 };
 
 class ESCController {
 public:
-    // Initialize all ESCs and configure MCPWM (hardware runs continuously)
     void init();
 
-    // Set throttle for a specific ESC (0-20000 = 0.000%-100.000%, 0.005% resolution)
-    // Updates hardware on next timer zero (max 20ms latency at 50Hz)
-    // NOTE: No bounds checking - will crash on invalid index (intentional)
+    // Set throttle for a specific ESC (0 to ESC_THROTTLE_RANGE)
+    // NOTE: No bounds checking - intentional hard failure on bad index
     void setThrottle(uint8_t esc_index, uint16_t throttle);
 
-    // Set throttle for all ESCs using an array of values
-    // Array size MUST match NUM_ESCS (enforced at compile time)
-    // NOTE: No bounds checking - will crash on invalid index (intentional)
+    // Array size enforced at compile time
     void setAllThrottle(const uint16_t (&throttles)[NUM_ESCS]);
 
-    // Get current throttle for an ESC
-    // NOTE: No bounds checking - will crash on invalid index (intentional)
     uint16_t getThrottle(uint8_t esc_index) const;
 
 private:
-    // Convert throttle (0-20000) to pulse width in timer ticks (20000-40000)
     uint16_t throttleToTicks(uint16_t throttle) const;
-
-    // Shared MCPWM timer for all ESCs (all run at same 50Hz frequency)
-    mcpwm_timer_handle_t timer;
+    TIM_HandleTypeDef_ptr timer;
 };
 
 #endif // ESC_CONTROLLER_H

@@ -11,14 +11,10 @@ TEST(testLedBlinkInit) {
 
     ledBlinkInit();
 
-    // Should have one gpio_config call
     ASSERT_EQ(1, static_cast<int>(g_mock_events.size()));
     ASSERT_EQ("gpio_config", g_mock_events[0].function_name);
-
-    // Check that the GPIO mode is OUTPUT (1)
     ASSERT_CONTAINS(g_mock_events[0].input_json, R"("mode": 1)");
 
-    // Check pin bit mask (1ULL << LED_GPIO_PIN)
     std::ostringstream expected_mask;
     expected_mask << R"("pin_bit_mask": )" << (1ULL << LED_GPIO_PIN);
     ASSERT_CONTAINS(g_mock_events[0].input_json, expected_mask.str());
@@ -29,10 +25,8 @@ TEST(testLedBlinkTiming) {
 
     ledBlinkCycle();
 
-    // Verify that we have timing information for all events
     ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
 
-    // All events should have valid timestamps (end >= start)
     for (const auto& event : g_mock_events) {
         ASSERT_TRUE(event.end_time_us >= event.start_time_us);
         ASSERT_EQ(event.delta_time_us, event.end_time_us - event.start_time_us);
@@ -42,33 +36,28 @@ TEST(testLedBlinkTiming) {
 TEST(testMultipleCycles) {
     mockEventsClear();
 
-    // Run 3 blink cycles
     ledBlinkCycle();
     ledBlinkCycle();
     ledBlinkCycle();
 
-    // Should have 4 events per cycle * 3 cycles = 12 events
     ASSERT_EQ(12, static_cast<int>(g_mock_events.size()));
 
-    // Verify the pattern repeats correctly for all 3 cycles
     for (int cycle = 0; cycle < 3; cycle++) {
         int base = cycle * 4;
 
-        // Event 0: gpio_set_level(LED_GPIO_PIN, 1)
         ASSERT_EQ("gpio_set_level", g_mock_events[base + 0].function_name);
-        ASSERT_CONTAINS(g_mock_events[base + 0].input_json, R"("gpio_num": 48)");
-        ASSERT_CONTAINS(g_mock_events[base + 0].input_json, R"("level": 1)");  // LED on
+        ASSERT_CONTAINS(g_mock_events[base + 0].input_json,
+            ("\"gpio_num\": " + std::to_string(LED_GPIO_PIN)).c_str());
+        ASSERT_CONTAINS(g_mock_events[base + 0].input_json, R"("level": 1)");
 
-        // Event 1: vTaskDelay(LED_ON_TIME_MS)
         ASSERT_EQ("vTaskDelay", g_mock_events[base + 1].function_name);
         ASSERT_CONTAINS(g_mock_events[base + 1].input_json, R"("ticks": 1000)");
 
-        // Event 2: gpio_set_level(LED_GPIO_PIN, 0)
         ASSERT_EQ("gpio_set_level", g_mock_events[base + 2].function_name);
-        ASSERT_CONTAINS(g_mock_events[base + 2].input_json, R"("gpio_num": 48)");
-        ASSERT_CONTAINS(g_mock_events[base + 2].input_json, R"("level": 0)");  // LED off
+        ASSERT_CONTAINS(g_mock_events[base + 2].input_json,
+            ("\"gpio_num\": " + std::to_string(LED_GPIO_PIN)).c_str());
+        ASSERT_CONTAINS(g_mock_events[base + 2].input_json, R"("level": 0)");
 
-        // Event 3: vTaskDelay(LED_OFF_TIME_MS)
         ASSERT_EQ("vTaskDelay", g_mock_events[base + 3].function_name);
         ASSERT_CONTAINS(g_mock_events[base + 3].input_json, R"("ticks": 2000)");
     }

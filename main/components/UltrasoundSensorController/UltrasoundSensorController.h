@@ -2,29 +2,20 @@
 #define ULTRASOUND_SENSOR_CONTROLLER_H
 
 #include <cstdint>
-#include "../../config.h"  // For NUM_ULTRASOUND_SENSORS and timing constants
+#include "../../config.h"
 
-// Forward declarations for MCPWM types
-typedef void* mcpwm_timer_handle_t;
-typedef void* mcpwm_oper_handle_t;
-typedef void* mcpwm_gen_handle_t;
-typedef void* mcpwm_cap_timer_handle_t;
-typedef void* mcpwm_cap_channel_handle_t;
-typedef void* mcpwm_sync_handle_t;
+typedef void* TIM_HandleTypeDef_ptr;
 
-// Individual HC-SR04 ultrasound sensor representation
 struct HC_SR04 {
-    uint8_t echo_pin;                       // GPIO pin for echo input
-    mcpwm_cap_channel_handle_t cap_channel; // Capture channel for echo pin
-    uint16_t trigger_to_rise_us;            // Time from trigger to echo rise (us)
-    uint32_t last_distance_mm;              // Last measured distance in mm
-    char position;                          // Position: F/B/O/U/R/L (0 if unused)
+    uint8_t echo_pin;
+    uint8_t channel_index;           // 0-3 mapping to TIM CH1-CH4
+    uint16_t trigger_to_rise_us;     // Time from trigger to echo rise (us)
+    uint32_t last_distance_mm;
+    char position;                   // F/B/O/U/R/L (0 if unused)
 };
 
 class UltrasoundSensorController {
 public:
-    // NOTE: Public getters have no bounds checking - intentional hard failure on bad index
-
     void init();
     void updateDistances();
     uint64_t getTimeOfNextRequiredAction() const;
@@ -33,19 +24,12 @@ public:
     uint16_t getTriggerToRise(uint8_t sensor_index) const;
 
 private:
-    void captureEdgeTimestamps(
-        mcpwm_cap_channel_handle_t* channels,
-        uint8_t num_channels,
-        uint16_t* timestamps_out_us
-    );
+    void captureEdgeTimestamps(uint16_t* timestamps_out_us);
     void calibrateSensors();
     uint32_t timeUsToDistanceMm(uint32_t time_of_flight_us) const;
 
-    mcpwm_timer_handle_t trigger_timer;
-    mcpwm_oper_handle_t trigger_oper;
-    mcpwm_gen_handle_t trigger_gen;
-    mcpwm_cap_timer_handle_t capture_timer;
-    mcpwm_sync_handle_t sync_source;
+    TIM_HandleTypeDef_ptr trigger_timer;
+    TIM_HandleTypeDef_ptr capture_timer;
     uint64_t next_action_time_us;
     uint64_t init_time_us;
 };
