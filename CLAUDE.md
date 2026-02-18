@@ -31,6 +31,9 @@ project-root/
 │       ├── UltrasoundSensorController/
 │       │   ├── UltrasoundSensorController.h
 │       │   └── UltrasoundSensorController.cpp
+│       ├── Scheduler/
+│       │   ├── Scheduler.h
+│       │   └── Scheduler.cpp
 │       └── common/
 │           ├── timer_utils.h
 │           └── timer_utils.cpp
@@ -40,13 +43,15 @@ project-root/
 │   ├── build_and_run.sh
 │   ├── test_led_blink.cpp
 │   ├── test_esc_controller.cpp
-│   └── test_ultrasound_sensor_controller.cpp
+│   ├── test_ultrasound_sensor_controller.cpp
+│   └── test_scheduler.cpp
 ├── mocks/
 │   ├── mock_events.h / .cpp
 │   ├── mock_timer.h / .cpp
 │   ├── mock_time.h / .cpp
 │   ├── mock_gpio.h / .cpp
-│   └── mock_freertos.h / .cpp
+│   ├── mock_freertos.h / .cpp
+│   └── mock_scheduler_time.h / .cpp
 ├── CMakeLists.txt
 └── .github/workflows/test.yml
 ```
@@ -77,7 +82,8 @@ Tests compile as native C++ (no STM32 HAL needed) for fast iteration.
 | TIM3 | 16-bit GP | CH1-CH4 | ESC PWM output (50Hz) |
 | TIM2 | 32-bit GP | CH1-CH4 | Ultrasound echo input capture |
 | TIM4 | 16-bit GP | CH1 | Ultrasound trigger PWM (32ms period) |
-| TIM6/TIM7 | Basic | none | Available for scheduler / timebase |
+| TIM5 | 32-bit GP | CH1-CH4 | Scheduler timebase (free-running 1MHz counter) |
+| TIM6/TIM7 | Basic | none | Available |
 | TIM1/TIM8 | Advanced | 4+compl | Spare (future gyro, direct motor drive) |
 
 ### Timer Synchronization
@@ -108,6 +114,10 @@ Shared utility layer wrapping STM32 HAL timer functions. Provides:
 - `configureCaptureEdge()` / `restoreCaptureEdge()` — edge polarity switching for calibration
 
 ## Design Principles
+
+### Timing Scripts
+
+All `expected_cpu_us` values in `ScheduledAction` and `ScheduledComputation` structs are empirical. A timing script must be written for every function registered with the scheduler — and for any future computation — to measure real execution time on hardware. Until measured, use `SCHEDULER_DEFAULT_ACTION_CPU_US` and `SCHEDULER_DEFAULT_COMPUTE_CPU_US` from `config.h` as conservative placeholders.
 
 ### Performance First
 Efficiency is the number one priority:
@@ -192,8 +202,8 @@ This keeps the validation backlog up to date as the project evolves.
 - [ ] Test GyroscopeReader
 - [ ] Implement GPSReader
 - [ ] Test GPSReader
-- [ ] Implement Scheduler
-- [ ] Test Scheduler
+- [x] Implement Scheduler
+- [x] Test Scheduler
 - [ ] Implement emergency landing features
 - [ ] Set up STM32 firmware build (toolchain, HAL submodule, startup files)
 - [ ] Integration testing

@@ -11,6 +11,7 @@ set(MOCK_SOURCES
     ../mocks/mock_freertos.cpp
     ../mocks/mock_timer.cpp
     ../mocks/mock_time.cpp
+    ../mocks/mock_scheduler_time.cpp
 )
 
 # Shared compile settings
@@ -45,3 +46,11 @@ add_executable(test_ultrasound_sensor_controller
     ${MOCK_SOURCES}
 )
 configure_test_target(test_ultrasound_sensor_controller)
+
+# Test: Scheduler
+add_executable(test_scheduler
+    test_scheduler.cpp
+    ../main/components/Scheduler/Scheduler.cpp
+    ${MOCK_SOURCES}
+)
+configure_test_target(test_scheduler)

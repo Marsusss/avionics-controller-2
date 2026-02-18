@@ -17,4 +17,7 @@ echo ""
 ./test_ultrasound_sensor_controller
 
 echo ""
+./test_scheduler
+
+echo ""
 echo "Test build and execution complete!"

@@ -95,6 +95,22 @@ Update this document whenever hardware-dependent changes introduce new uncertain
 
 **What this clarifies**: Confirms the complete chain: trigger -> echo -> capture -> sync -> distance calculation.
 
+## HV-7: Scheduler Timebase (TIM5)
+
+**Uncertainty**: Does TIM5 free-run at exactly 1MHz after `Scheduler::init()`?
+
+**What could be wrong**:
+- `__HAL_RCC_TIM5_CLK_ENABLE()` must be called before writing TIM5 registers; if omitted or called too late the prescaler write is silently ignored
+- `TIM_EGR_UG` (update generation) re-loads PSC/ARR from shadow registers; if omitted, the first counter period uses the reset values (prescaler=0) and runs at 84MHz until the first overflow
+- TIM5 is on APB1; if APB1 prescaler is 1 (not our config, but double-check CubeMX output) the timer clock is 84MHz not 168MHz, making prescaler=83 give ~500kHz instead of 1MHz
+
+**Test setup**: Read TIM5->CNT via UART or debugger at two points separated by a known real-time delay.
+1. Record `t0 = TIM5->CNT`, busy-wait exactly 1ms (using SysTick or DWT), record `t1 = TIM5->CNT`.
+2. Expect `t1 - t0 ≈ 1000` (±5).
+3. Let the counter run for ~71 seconds and verify it wraps through 0 cleanly (no 16-bit truncation).
+
+**What this clarifies**: Confirms prescaler is applied correctly and the 32-bit counter is ticking at 1MHz with full range.
+
 ## Emulation (Renode)
 
 Renode (Antmicro's open-source hardware emulator) supports STM32F405 at the CPU and basic peripheral level, but **cannot currently test our timer-dependent functionality**:

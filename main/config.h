@@ -12,7 +12,8 @@ constexpr uint32_t LED_OFF_TIME_MS = 2000;
 // TIM3 (16-bit, 4ch) -> ESC PWM output (50Hz, channels 1-4)
 // TIM2 (32-bit, 4ch) -> Ultrasound echo input capture (channels 1-4)
 // TIM4 (16-bit, 4ch) -> Ultrasound trigger PWM output (channel 1)
-// TIM6/TIM7 (basic)  -> Available for scheduler / timebase
+// TIM5 (32-bit, 4ch) -> Scheduler timebase (free-running 1MHz counter)
+// TIM6/TIM7 (basic)  -> Available
 // TIM1/TIM8 (adv)    -> Spare
 
 // Timer clock: APB1 timers run at 84MHz on STM32F405 (168MHz / 2, but timer
@@ -84,5 +85,16 @@ constexpr uint8_t ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT = 10;
 // Speed of Sound (temperature dependent)
 // At 20C: 343 m/s
 constexpr uint32_t SPEED_OF_SOUND_M_PER_S = 343;
+
+// Scheduler Timebase: TIM5, 32-bit, free-running at 1MHz
+// At 1MHz: ticks == microseconds; 32-bit counter wraps every ~71 minutes
+constexpr uint32_t SCHEDULER_TIM_PRESCALER = (TIMER_CLOCK_HZ / 1000000) - 1;  // 83 -> 1MHz
+constexpr uint32_t SCHEDULER_TIM_PERIOD    = 0xFFFFFFFF;  // full 32-bit range
+
+// Empirical CPU time placeholders for scheduler entries.
+// Replace with real measurements from timing scripts once hardware is available.
+// See CLAUDE.md: "Timing Scripts" under Design Principles.
+constexpr uint32_t SCHEDULER_DEFAULT_ACTION_CPU_US  = 100;
+constexpr uint32_t SCHEDULER_DEFAULT_COMPUTE_CPU_US = 500;
 
 #endif // CONFIG_H
