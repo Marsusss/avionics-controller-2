@@ -1,0 +1,18 @@
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  -performance-enum-size,
+  readability-redundant-*,
+  readability-misleading-indentation,
+  modernize-use-nullptr,
+  misc-unused-using-decls,
+  misc-redundant-expression,
+
+# Exclude naming and modernize-use-using — mocks and mcpwm_utils intentionally
+# use C-style typedefs and ESP-IDF naming conventions (snake_case functions, etc.)
+# to match the hardware API they're mocking.
+
+WarningsAsErrors: ''
+HeaderFilterRegex: 'main/components/.*\.h$'

@@ -118,20 +118,28 @@ The ESP32-S3 communicates with the main processor via UART. Protocol details to 
 - ESP-IDF (version TBD during setup)
 - C++ compiler for native test compilation
 - Git for version control
+- clang-format-18, clang-tidy-18 (for code formatting and linting)
 
 ### Setup
 1. Clone the repository
 2. Install ESP-IDF following official documentation
 3. Configure ESP-IDF environment variables
-4. Build and flash to hardware: `idf.py build flash monitor`
-5. Build and run tests: `cd test && ./build_and_run.sh`
+4. Install pre-commit hook: `git config core.hooksPath .githooks`
+5. Build and flash to hardware: `idf.py build flash monitor`
+6. Build and run tests: `cd test && ./build_and_run.sh`
+
+### Code Quality Tools
+- **clang-format**: Auto-formats C++ code. Config in `.clang-format`. Runs automatically via pre-commit hook on staged files.
+- **clang-tidy**: Static analysis for bugs and modernization. Config in `.clang-tidy`. Run manually: `./check_tidy.sh`
+- **EditorConfig**: `.editorconfig` provides consistent indentation/line endings across editors.
+- **Pre-commit hook**: Install once with `git config core.hooksPath .githooks` — auto-formats all staged C++ files before each commit.
 
 ## CI/CD Pipeline
 
 GitHub Actions (Ubuntu 24.04) runs on every push/PR:
-- Installs build tools (cmake, g++)
-- Compiles and runs tests
-- Reports results in workflow logs
+- **test**: Compiles and runs tests with sanitizers and strict warnings
+- **format**: Checks all C++ files are clang-formatted (pinned to v18)
+- **lint**: Runs clang-tidy static analysis on component source files
 
 ## Short-Term Plan
 

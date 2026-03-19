@@ -42,3 +42,6 @@
 
 # Test build directory
 test/build/
+
+# clang-tidy compile database (generated, symlinked from test/build/)
+compile_commands.json
