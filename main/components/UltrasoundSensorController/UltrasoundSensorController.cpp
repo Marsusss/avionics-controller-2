@@ -114,8 +114,8 @@ void UltrasoundSensorController::captureEdgeTimestamps(
     uint16_t* timestamps_out_us
 ) {
     // Wait for one trigger cycle to complete
-    uint64_t wait_until = esp_timer_get_time() + ULTRASOUND_PERIOD_US;
-    while (esp_timer_get_time() < wait_until) {}
+    uint64_t wait_until = static_cast<uint64_t>(esp_timer_get_time()) + ULTRASOUND_PERIOD_US;
+    while (static_cast<uint64_t>(esp_timer_get_time()) < wait_until) {}
 
     // Poll all channels and capture timestamps
     for (uint8_t i = 0; i < num_channels; i++) {
@@ -125,7 +125,7 @@ void UltrasoundSensorController::captureEdgeTimestamps(
         int result = mcpwm_capture_channel_get_last_capture(channels[i], &capture_value, &capture_edge);
         assert(result == ESP_OK && "Capture channel failed to read");
 
-        timestamps_out_us[i] = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
+        timestamps_out_us[i] = static_cast<uint16_t>(capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000));
     }
 }
 
@@ -167,9 +167,9 @@ void UltrasoundSensorController::calibrateSensors() {
             if (value > max_value) max_value = value;
         }
 
-        uint16_t average = sum / ULTRASOUND_CALIBRATION_SAMPLES;
+        uint16_t average = static_cast<uint16_t>(sum / ULTRASOUND_CALIBRATION_SAMPLES);
         uint16_t range = max_value - min_value;
-        uint16_t max_allowed_range = (average * ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT) / 100;
+        uint16_t max_allowed_range = static_cast<uint16_t>((average * ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT) / 100);
 
         assert(range <= max_allowed_range &&
                "Calibration failed: range too high, check sensor connection or environment");

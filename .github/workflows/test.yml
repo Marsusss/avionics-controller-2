@@ -19,10 +19,10 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y build-essential cmake
 
-    - name: Build and run tests
+    - name: Build and run tests (with sanitizers + strict warnings)
       run: |
         cd test
-        ./build_and_run.sh
+        STRICT_WARNINGS=1 ./build_and_run.sh
 
     - name: Test results
       if: always()

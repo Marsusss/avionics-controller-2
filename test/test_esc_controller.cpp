@@ -54,7 +54,7 @@ TEST(testSetAllThrottle) {
     // Should generate 4 mcpwm_comparator_set_compare_value calls
     ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
 
-    for (int i = 0; i < 4; i++) {
+    for (uint8_t i = 0; i < 4; i++) {
         ASSERT_EQ("mcpwm_comparator_set_compare_value", g_mock_events[i].function_name);
         ASSERT_CONTAINS(g_mock_events[i].input_json,
                         ("\"cmp_value\": " + std::to_string(test_cases[i].expected_ticks)).c_str());
