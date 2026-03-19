@@ -2,6 +2,7 @@
 #define ESC_CONTROLLER_H
 
 #include "../../config.h" // For NUM_ESCS and ESC timing constants
+#include <array>
 #include <cstdint>
 
 // Forward declarations for MCPWM types
@@ -32,7 +33,7 @@ class ESCController {
     // Set throttle for all ESCs using an array of values
     // Array size MUST match NUM_ESCS (enforced at compile time)
     // NOTE: No bounds checking - will crash on invalid index (intentional)
-    void setAllThrottle(const uint16_t (&throttles)[NUM_ESCS]);
+    void setAllThrottle(const std::array<uint16_t, NUM_ESCS>& throttles);
 
     // Get current throttle for an ESC
     // NOTE: No bounds checking - will crash on invalid index (intentional)

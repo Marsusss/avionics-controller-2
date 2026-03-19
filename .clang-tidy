@@ -8,6 +8,7 @@ Checks: >
   misc-include-cleaner,
   misc-redundant-expression,
   misc-unused-using-decls,
+  modernize-avoid-c-arrays,
   modernize-use-nodiscard,
   modernize-use-nullptr,
   readability-braces-around-statements,
@@ -15,7 +16,7 @@ Checks: >
   readability-redundant-*,
 
 # Excluded with rationale:
-# - modernize-avoid-c-arrays: project prefers fixed-size C arrays (CLAUDE.md)
+# - readability-convert-member-functions-to-static: methods access static module data by design
 # - modernize-use-trailing-return-type: stylistic, not a bug
 # - modernize-use-using: typedefs required to match ESP-IDF C API
 # - modernize-use-auto: project prefers explicit types for clarity

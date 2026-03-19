@@ -1,6 +1,7 @@
 #include "ESCController.h"
 #include "../../config.h"
 #include "../common/mcpwm_utils.h"
+#include <array>
 #include <cassert>
 #include <cstdint>
 
@@ -11,12 +12,12 @@
 #endif
 
 // ESC array - compile-time fixed size, initialized in init()
-static ESC escs[NUM_ESCS];
+static std::array<ESC, NUM_ESCS> escs;
 
 void ESCController::init() {
     // Build output configuration array for createPWMGenerator
-    PWMOutputConfig outputs[NUM_ESCS];
-    PWMOutputHandles output_handles[NUM_ESCS];
+    std::array<PWMOutputConfig, NUM_ESCS> outputs;
+    std::array<PWMOutputHandles, NUM_ESCS> output_handles;
 
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
         outputs[i].gpio_pin = ESC_GPIO_PINS[i];
@@ -26,8 +27,8 @@ void ESCController::init() {
     }
 
     // Create square wave PWM generator for all ESCs using shared utility
-    timer = createSquareWavePWMGenerator(ESC_MCPWM_GROUP, ESC_TIMER_RESOLUTION_HZ, ESC_PERIOD_TICKS, outputs,
-                                         NUM_ESCS, output_handles);
+    timer = createSquareWavePWMGenerator(ESC_MCPWM_GROUP, ESC_TIMER_RESOLUTION_HZ, ESC_PERIOD_TICKS,
+                                         outputs.data(), NUM_ESCS, output_handles.data());
 
     // Store handles in ESC structs
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
@@ -48,7 +49,7 @@ void ESCController::setThrottle(uint8_t esc_index, uint16_t throttle) {
     mcpwm_comparator_set_compare_value(escs[esc_index].cmpr, escs[esc_index].pulse_ticks);
 }
 
-void ESCController::setAllThrottle(const uint16_t (&throttles)[NUM_ESCS]) {
+void ESCController::setAllThrottle(const std::array<uint16_t, NUM_ESCS>& throttles) {
     // Array size enforced at compile time by reference parameter
     // No bounds checking - intentional hard failure on bad index
     for (uint8_t i = 0; i < NUM_ESCS; i++) {

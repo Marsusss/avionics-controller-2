@@ -1,6 +1,7 @@
 #include "UltrasoundSensorController.h"
 #include "../../config.h"
 #include "../common/mcpwm_utils.h"
+#include <array>
 #include <cassert>
 #include <climits>
 #include <cstdint>
@@ -18,7 +19,7 @@
 // This follows "hard failures over silent errors" design principle
 
 // HC-SR04 sensor array - compile-time fixed size, initialized in init()
-static HC_SR04 sensors[NUM_ULTRASOUND_SENSORS];
+static std::array<HC_SR04, NUM_ULTRASOUND_SENSORS> sensors;
 
 void UltrasoundSensorController::init() {
     // Initialize sensor data
@@ -30,16 +31,16 @@ void UltrasoundSensorController::init() {
     }
 
     // Create synchronized trigger and capture system
-    mcpwm_cap_channel_handle_t cap_channels[NUM_ULTRASOUND_SENSORS];
+    std::array<mcpwm_cap_channel_handle_t, NUM_ULTRASOUND_SENSORS> cap_channels;
     SynchronizedCaptureHandles handles;
 
     createSynchronizedTriggerAndCapture(ULTRASOUND_MCPWM_GROUP, ULTRASOUND_TIMER_RESOLUTION_HZ,
                                         ULTRASOUND_PERIOD_TICKS, ULTRASOUND_TRIGGER_PIN,
-                                        ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS, ULTRASOUND_ECHO_PINS,
+                                        ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS, ULTRASOUND_ECHO_PINS.data(),
                                         NUM_ULTRASOUND_SENSORS,
                                         false, // capture_rising_edge
                                         true, // capture_falling_edge
-                                        &handles, cap_channels);
+                                        &handles, cap_channels.data());
 
     // Store handles
     trigger_timer = handles.trigger_timer;
@@ -126,18 +127,18 @@ void UltrasoundSensorController::captureEdgeTimestamps(mcpwm_cap_channel_handle_
 
 void UltrasoundSensorController::calibrateSensors() {
     // Create temporary capture channels for RISING edge calibration
-    mcpwm_cap_channel_handle_t temp_channels[NUM_ULTRASOUND_SENSORS];
-    createCaptureChannels(capture_timer, ULTRASOUND_ECHO_PINS, NUM_ULTRASOUND_SENSORS,
+    std::array<mcpwm_cap_channel_handle_t, NUM_ULTRASOUND_SENSORS> temp_channels;
+    createCaptureChannels(capture_timer, ULTRASOUND_ECHO_PINS.data(), NUM_ULTRASOUND_SENSORS,
                           true, // capture_rising_edge
                           false, // capture_falling_edge
-                          temp_channels);
+                          temp_channels.data());
 
     // Collect samples for all sensors in parallel
-    uint16_t samples[NUM_ULTRASOUND_SENSORS][ULTRASOUND_CALIBRATION_SAMPLES];
-    uint16_t timestamps[NUM_ULTRASOUND_SENSORS];
+    std::array<std::array<uint16_t, ULTRASOUND_CALIBRATION_SAMPLES>, NUM_ULTRASOUND_SENSORS> samples;
+    std::array<uint16_t, NUM_ULTRASOUND_SENSORS> timestamps;
 
     for (uint8_t sample = 0; sample < ULTRASOUND_CALIBRATION_SAMPLES; sample++) {
-        captureEdgeTimestamps(temp_channels, NUM_ULTRASOUND_SENSORS, timestamps);
+        captureEdgeTimestamps(temp_channels.data(), NUM_ULTRASOUND_SENSORS, timestamps.data());
 
         // Store samples
         for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {

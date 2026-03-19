@@ -2,6 +2,7 @@
 #include "../main/config.h"
 #include "../mocks/mock_events.h"
 #include "test_framework.h"
+#include <array>
 #include <iostream>
 
 TEST(testESCControllerInit) {
@@ -47,8 +48,8 @@ TEST(testSetAllThrottle) {
         {20000, 40000} // 100% → 2ms pulse → 40000 ticks
     };
 
-    uint16_t throttles[NUM_ESCS] = {test_cases[0].throttle, test_cases[1].throttle, test_cases[2].throttle,
-                                    test_cases[3].throttle};
+    std::array<uint16_t, NUM_ESCS> throttles = {test_cases[0].throttle, test_cases[1].throttle,
+                                                test_cases[2].throttle, test_cases[3].throttle};
     controller.setAllThrottle(throttles);
 
     // Should generate 4 mcpwm_comparator_set_compare_value calls

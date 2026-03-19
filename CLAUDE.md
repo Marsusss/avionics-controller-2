@@ -76,7 +76,7 @@ Manages task execution timing. Uses `time_of_next_required_action` from each com
 ### Performance First
 Efficiency is the number one priority:
 
-- **Fixed Size Arrays**: Prefer fixed-size arrays over vectors when practical. Size often determined at compile time.
+- **Fixed Size Arrays**: Prefer `std::array` over vectors when size is known at compile time. Zero overhead vs C arrays, but safer (carries size, works with algorithms, bounds-checked in debug). Use `.data()` when passing to C APIs.
 - **Compact Data Types**: Prioritize smaller variable sizes where appropriate.
 - **Maximize Parallelism**: Utilize dedicated hardware (RMT RX/TX, DMA, etc.) to maximize parallel execution.
 - **SPI over I2C**: Prefer SPI over I2C for higher throughput when both are available.

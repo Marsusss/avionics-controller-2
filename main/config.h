@@ -1,6 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include <array>
 #include <cstdint>
 
 // LED Configuration
@@ -21,7 +22,7 @@ constexpr uint8_t ESC_MCPWM_GROUP = MCPWM_GROUP_0;
 constexpr uint8_t ESC_MCPWM_TIMER = 0;
 
 // ESC GPIO Pin Assignments
-constexpr uint8_t ESC_GPIO_PINS[NUM_ESCS] = {1, 2, 3, 4}; // GPIO pins for each motor
+constexpr std::array<uint8_t, NUM_ESCS> ESC_GPIO_PINS = {1, 2, 3, 4}; // GPIO pins for each motor
 
 // ESC Timing Parameters
 constexpr uint16_t ESC_THROTTLE_MIN_US = 1000; // 0% throttle pulse width (1ms)
@@ -48,10 +49,11 @@ constexpr uint8_t ULTRASOUND_MCPWM_TIMER = 1;
 
 // Ultrasound Sensor Pin Assignments
 constexpr uint8_t ULTRASOUND_TRIGGER_PIN = 5; // Single trigger pin for all sensors
-constexpr uint8_t ULTRASOUND_ECHO_PINS[NUM_ULTRASOUND_SENSORS] = {9, 10, 11, 12}; // GPIO pins for echo
+constexpr std::array<uint8_t, NUM_ULTRASOUND_SENSORS> ULTRASOUND_ECHO_PINS = {9, 10, 11,
+                                                                              12}; // GPIO pins for echo
 
 // Ultrasound Sensor Positions (F=Front, B=Back, O=Over, U=Under, R=Right, L=Left, 0=unused)
-constexpr char ULTRASOUND_POSITIONS[NUM_ULTRASOUND_SENSORS] = {'F', 'B', 'L', 'R'};
+constexpr std::array<char, NUM_ULTRASOUND_SENSORS> ULTRASOUND_POSITIONS = {'F', 'B', 'L', 'R'};
 
 // Ultrasound Timing Parameters
 constexpr uint16_t ULTRASOUND_TRIGGER_PULSE_WIDTH_US = 10; // HC-SR04 requires 10us trigger pulse
@@ -63,7 +65,7 @@ constexpr uint32_t ULTRASOUND_CAPTURE_RESOLUTION_HZ = 20000000; // 20MHz (same a
 // Ultrasound Sensor Calibration (trigger to echo rise time in microseconds)
 // Accounts for cable length and sensor-specific delays
 constexpr bool ULTRASOUND_AUTO_CALIBRATE = true; // Auto-calibrate all sensors at init
-constexpr uint16_t ULTRASOUND_TRIGGER_TO_RISE_US[NUM_ULTRASOUND_SENSORS] = {
+constexpr std::array<uint16_t, NUM_ULTRASOUND_SENSORS> ULTRASOUND_TRIGGER_TO_RISE_US = {
     400, 400, 400, 400}; // Used if auto-calibrate disabled
 
 // Auto-calibration parameters
