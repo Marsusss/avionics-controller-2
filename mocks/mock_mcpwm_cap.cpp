@@ -1,12 +1,12 @@
 #include "mock_mcpwm_cap.h"
 #include "mock_events.h"
-#include <sstream>
 #include <map>
+#include <sstream>
 
 // Storage for simulated capture values per channel
 static std::map<mcpwm_cap_channel_handle_t, uint32_t> g_capture_values;
 static std::map<mcpwm_cap_channel_handle_t, uint32_t> g_capture_edges;
-static uint32_t g_default_capture_value = 8000;  // Default: 400us * 20 ticks/us
+static uint32_t g_default_capture_value = 8000; // Default: 400us * 20 ticks/us
 static uint32_t g_default_capture_edge = 0;
 
 // Set capture value for a specific channel (for testing)
@@ -27,7 +27,8 @@ void mockClearCaptureValues() {
     g_capture_edges.clear();
 }
 
-int mcpwm_capture_channel_get_last_capture(mcpwm_cap_channel_handle_t cap_channel, uint32_t* out_value, uint32_t* out_edge) {
+int mcpwm_capture_channel_get_last_capture(mcpwm_cap_channel_handle_t cap_channel, uint32_t* out_value,
+                                           uint32_t* out_edge) {
     std::ostringstream input;
     input << "{\"cap_channel\": " << (intptr_t)cap_channel << "}";
 

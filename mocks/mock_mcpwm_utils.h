@@ -5,9 +5,7 @@
 
 // ESP-IDF return code
 #ifndef ESP_OK
-enum {
-    ESP_OK = 0
-};
+enum { ESP_OK = 0 };
 #endif
 
 // Mock implementations of mcpwm_utils functions

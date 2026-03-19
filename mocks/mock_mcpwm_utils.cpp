@@ -4,23 +4,17 @@
 
 static int g_next_handle = 5000;
 
-mcpwm_timer_handle_t createSquareWavePWMGenerator(
-    uint8_t group_id,
-    uint32_t resolution_hz,
-    uint32_t period_ticks,
-    const PWMOutputConfig* outputs,
-    uint8_t num_outputs,
-    PWMOutputHandles* handles_out
-) {
+mcpwm_timer_handle_t createSquareWavePWMGenerator(uint8_t group_id, uint32_t resolution_hz,
+                                                  uint32_t period_ticks, const PWMOutputConfig* outputs,
+                                                  uint8_t num_outputs, PWMOutputHandles* handles_out) {
     std::ostringstream input;
-    input << "{\"group_id\": " << static_cast<int>(group_id)
-          << ", \"resolution_hz\": " << resolution_hz
-          << ", \"period_ticks\": " << period_ticks
-          << ", \"num_outputs\": " << static_cast<int>(num_outputs)
+    input << "{\"group_id\": " << static_cast<int>(group_id) << ", \"resolution_hz\": " << resolution_hz
+          << ", \"period_ticks\": " << period_ticks << ", \"num_outputs\": " << static_cast<int>(num_outputs)
           << ", \"outputs\": [";
 
     for (uint8_t i = 0; i < num_outputs; i++) {
-        if (i > 0) input << ", ";
+        if (i > 0)
+            input << ", ";
         input << "{\"gpio_pin\": " << static_cast<int>(outputs[i].gpio_pin)
               << ", \"pulse_width_ticks\": " << outputs[i].pulse_width_ticks << "}";
     }
@@ -41,14 +35,9 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(
     return timer;
 }
 
-void createCaptureChannels(
-    mcpwm_cap_timer_handle_t capture_timer,
-    const uint8_t* gpio_pins,
-    uint8_t num_channels,
-    bool capture_rising_edge,
-    bool capture_falling_edge,
-    mcpwm_cap_channel_handle_t* channels_out
-) {
+void createCaptureChannels(mcpwm_cap_timer_handle_t capture_timer, const uint8_t* gpio_pins,
+                           uint8_t num_channels, bool capture_rising_edge, bool capture_falling_edge,
+                           mcpwm_cap_channel_handle_t* channels_out) {
     std::ostringstream input;
     input << "{\"capture_timer\": " << (intptr_t)capture_timer
           << ", \"num_channels\": " << static_cast<int>(num_channels)
@@ -57,7 +46,8 @@ void createCaptureChannels(
           << ", \"gpio_pins\": [";
 
     for (uint8_t i = 0; i < num_channels; i++) {
-        if (i > 0) input << ", ";
+        if (i > 0)
+            input << ", ";
         input << static_cast<int>(gpio_pins[i]);
     }
     input << "]}";
@@ -69,11 +59,8 @@ void createCaptureChannels(
     mockEventsLog("createCaptureChannels", input.str());
 }
 
-void syncCaptureTimerToTrigger(
-    mcpwm_timer_handle_t trigger_timer,
-    mcpwm_cap_timer_handle_t capture_timer,
-    mcpwm_sync_handle_t* sync_source_out
-) {
+void syncCaptureTimerToTrigger(mcpwm_timer_handle_t trigger_timer, mcpwm_cap_timer_handle_t capture_timer,
+                               mcpwm_sync_handle_t* sync_source_out) {
     std::ostringstream input;
     input << "{\"trigger_timer\": " << (intptr_t)trigger_timer
           << ", \"capture_timer\": " << (intptr_t)capture_timer << "}";
@@ -86,24 +73,15 @@ void syncCaptureTimerToTrigger(
     mockEventsLog("syncCaptureTimerToTrigger", input.str(), output.str());
 }
 
-void createSynchronizedTriggerAndCapture(
-    uint8_t group_id,
-    uint32_t resolution_hz,
-    uint32_t period_ticks,
-    uint8_t trigger_pin,
-    uint32_t trigger_pulse_width_ticks,
-    const uint8_t* capture_pins,
-    uint8_t num_capture_channels,
-    bool capture_rising_edge,
-    bool capture_falling_edge,
-    SynchronizedCaptureHandles* handles_out,
-    mcpwm_cap_channel_handle_t* capture_channels_out
-) {
+void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_hz, uint32_t period_ticks,
+                                         uint8_t trigger_pin, uint32_t trigger_pulse_width_ticks,
+                                         const uint8_t* capture_pins, uint8_t num_capture_channels,
+                                         bool capture_rising_edge, bool capture_falling_edge,
+                                         SynchronizedCaptureHandles* handles_out,
+                                         mcpwm_cap_channel_handle_t* capture_channels_out) {
     std::ostringstream input;
-    input << "{\"group_id\": " << static_cast<int>(group_id)
-          << ", \"resolution_hz\": " << resolution_hz
-          << ", \"period_ticks\": " << period_ticks
-          << ", \"trigger_pin\": " << static_cast<int>(trigger_pin)
+    input << "{\"group_id\": " << static_cast<int>(group_id) << ", \"resolution_hz\": " << resolution_hz
+          << ", \"period_ticks\": " << period_ticks << ", \"trigger_pin\": " << static_cast<int>(trigger_pin)
           << ", \"trigger_pulse_width_ticks\": " << trigger_pulse_width_ticks
           << ", \"num_capture_channels\": " << static_cast<int>(num_capture_channels)
           << ", \"capture_rising_edge\": " << (capture_rising_edge ? "true" : "false")
@@ -111,7 +89,8 @@ void createSynchronizedTriggerAndCapture(
           << ", \"capture_pins\": [";
 
     for (uint8_t i = 0; i < num_capture_channels; i++) {
-        if (i > 0) input << ", ";
+        if (i > 0)
+            input << ", ";
         input << static_cast<int>(capture_pins[i]);
     }
     input << "]}";
@@ -131,8 +110,7 @@ void createSynchronizedTriggerAndCapture(
 
 int mcpwm_comparator_set_compare_value(mcpwm_cmpr_handle_t cmpr, uint32_t cmp_value) {
     std::ostringstream input;
-    input << "{\"cmpr\": " << (intptr_t)cmpr
-          << ", \"cmp_value\": " << cmp_value << "}";
+    input << "{\"cmpr\": " << (intptr_t)cmpr << ", \"cmp_value\": " << cmp_value << "}";
 
     mockEventsLog("mcpwm_comparator_set_compare_value", input.str());
     return ESP_OK;

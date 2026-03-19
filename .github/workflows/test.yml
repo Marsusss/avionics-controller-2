@@ -28,3 +28,18 @@ jobs:
       if: always()
       run: |
         echo "Test execution completed. Check logs above for results."
+
+  format:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install clang-format
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang-format
+
+    - name: Check formatting
+      run: ./check_format.sh

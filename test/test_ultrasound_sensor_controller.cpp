@@ -1,9 +1,9 @@
-#include "test_framework.h"
 #include "../main/components/UltrasoundSensorController/UltrasoundSensorController.h"
 #include "../main/config.h"
 #include "../mocks/mock_events.h"
 #include "../mocks/mock_mcpwm_cap.h"
 #include "../mocks/mock_time.h"
+#include "test_framework.h"
 #include <iostream>
 
 TEST(testUltrasoundSensorControllerInit) {
@@ -29,11 +29,11 @@ TEST(testUltrasoundSensorControllerInit) {
     const auto& event = g_mock_events[create_index];
 
     // Verify parameters passed to createSynchronizedTriggerAndCapture
-    ASSERT_CONTAINS(event.input_json, R"("group_id": 0)");  // MCPWM_GROUP_0
-    ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)");  // 20MHz
-    ASSERT_CONTAINS(event.input_json, R"("period_ticks": 640000)");  // 32ms * 20MHz
+    ASSERT_CONTAINS(event.input_json, R"("group_id": 0)"); // MCPWM_GROUP_0
+    ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)"); // 20MHz
+    ASSERT_CONTAINS(event.input_json, R"("period_ticks": 640000)"); // 32ms * 20MHz
     ASSERT_CONTAINS(event.input_json, R"("trigger_pin": 5)");
-    ASSERT_CONTAINS(event.input_json, R"("trigger_pulse_width_ticks": 200)");  // 10us * 20MHz
+    ASSERT_CONTAINS(event.input_json, R"("trigger_pulse_width_ticks": 200)"); // 10us * 20MHz
     ASSERT_CONTAINS(event.input_json, R"("num_capture_channels": 4)");
     ASSERT_CONTAINS(event.input_json, R"("capture_rising_edge": false)");
     ASSERT_CONTAINS(event.input_json, R"("capture_falling_edge": true)");
@@ -66,7 +66,7 @@ TEST(testUpdateDistances) {
     UltrasoundSensorController controller;
 
     controller.init();
-    mockEventsClear();  // Clear events from init
+    mockEventsClear(); // Clear events from init
 
     // Simulate capture values for each sensor
     // Using config values: ULTRASOUND_CAPTURE_RESOLUTION_HZ = 20MHz (20 ticks per microsecond)
@@ -102,14 +102,14 @@ TEST(testUpdateDistances) {
 
     // The falling-edge capture channels are created during init by createSynchronizedTriggerAndCapture
     // Handle sequence (starting from 5000, g_next_handle in mock_mcpwm_utils.cpp):
-    // First test (init): handles 5000-5012 used (5 for trigger system + 4 channels + 4 temp calibration channels)
-    // Second test (this one): handles start fresh but increment from previous test
-    // So we need to set capture values for ALL possible channel handles
+    // First test (init): handles 5000-5012 used (5 for trigger system + 4 channels + 4 temp calibration
+    // channels) Second test (this one): handles start fresh but increment from previous test So we need to
+    // set capture values for ALL possible channel handles
 
     // Simpler: Set capture values for a wide range to cover all channels
     for (int i = 5000; i < 5050; i++) {
         void* handle = (void*)(intptr_t)i;
-        mockSetCaptureValue(handle, 124620, 0);  // 1000mm distance
+        mockSetCaptureValue(handle, 124620, 0); // 1000mm distance
     }
 
     controller.updateDistances();
@@ -131,7 +131,7 @@ TEST(testUpdateDistances) {
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
         uint32_t distance = controller.getDistance(i);
         // Allow ±1mm tolerance for integer rounding
-        ASSERT_EQ(true, distance >= 999 && distance <= 1001);  // Expected ~1000mm
+        ASSERT_EQ(true, distance >= 999 && distance <= 1001); // Expected ~1000mm
     }
 }
 
@@ -144,10 +144,10 @@ TEST(testGetters) {
     controller.init();
 
     // Test getPosition
-    ASSERT_EQ('F', controller.getPosition(0));  // Front
-    ASSERT_EQ('B', controller.getPosition(1));  // Back
-    ASSERT_EQ('L', controller.getPosition(2));  // Left
-    ASSERT_EQ('R', controller.getPosition(3));  // Right
+    ASSERT_EQ('F', controller.getPosition(0)); // Front
+    ASSERT_EQ('B', controller.getPosition(1)); // Back
+    ASSERT_EQ('L', controller.getPosition(2)); // Left
+    ASSERT_EQ('R', controller.getPosition(3)); // Right
 
     // Test getTriggerToRise (should be default values or calibrated values)
     // If auto-calibrate is disabled, should match config
@@ -187,12 +187,12 @@ TEST(testDistanceCalculation) {
     };
 
     TestCase test_cases[] = {
-        {100, 10584},   // 100mm -> 582us TOF + 400us = 982us -> 19640 ticks (wait, let me recalculate)
+        {100, 10584}, // 100mm -> 582us TOF + 400us = 982us -> 19640 ticks (wait, let me recalculate)
         // For 100mm:
         //   TOF = 2*100 / 343 = 0.583ms = 583us
         //   Total time = 583 + 400 = 983us
         //   Ticks = 983 * 20 = 19660 ticks
-        {500, 63120},   // 500mm -> 2915us TOF + 400us = 3315us -> 66300 ticks
+        {500, 63120}, // 500mm -> 2915us TOF + 400us = 3315us -> 66300 ticks
         {1000, 124620}, // 1000mm -> 5831us TOF + 400us = 6231us -> 124620 ticks
         {2000, 249240}, // 2000mm -> 11662us TOF + 400us = 12062us -> 241240 ticks
     };
@@ -203,8 +203,8 @@ TEST(testDistanceCalculation) {
         // Calculate expected ticks from distance
         // TOF = (distance_mm * 2) / 343 (mm/ms) = distance_mm * 2000 / 343 (us)
         uint32_t tof_us = (tc.distance_mm * 2000) / 343;
-        uint32_t total_us = tof_us + 400;  // Add trigger_to_rise
-        uint32_t ticks = total_us * 20;    // Convert to ticks
+        uint32_t total_us = tof_us + 400; // Add trigger_to_rise
+        uint32_t ticks = total_us * 20; // Convert to ticks
 
         // Set capture values for all possible channel handles
         for (int i = 5000; i < 5100; i++) {

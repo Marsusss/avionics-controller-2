@@ -1,9 +1,8 @@
-#include <stdio.h>
-#include "led_blink.h"
 #include "config.h"
+#include "led_blink.h"
+#include <stdio.h>
 
-extern "C" void app_main(void)
-{
+extern "C" void app_main(void) {
     ledBlinkInit();
 
     printf("ESP32-S3 Drone Avionics - LED Blink Test\n");

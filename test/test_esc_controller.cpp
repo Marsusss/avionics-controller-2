@@ -1,8 +1,8 @@
-#include <iostream>
-#include "test_framework.h"
-#include "../main/config.h"
 #include "../main/components/ESCController/ESCController.h"
+#include "../main/config.h"
 #include "../mocks/mock_events.h"
+#include "test_framework.h"
+#include <iostream>
 
 TEST(testESCControllerInit) {
     mockEventsClear();
@@ -17,16 +17,16 @@ TEST(testESCControllerInit) {
     // Verify parameters passed to createSquareWavePWMGenerator
     const auto& event = g_mock_events[0];
     ASSERT_CONTAINS(event.input_json, R"("group_id": 0)");
-    ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)");  // 20MHz
-    ASSERT_CONTAINS(event.input_json, R"("period_ticks": 400000)");     // 20ms
-    ASSERT_CONTAINS(event.input_json, R"("num_outputs": 4)");           // 4 ESCs
+    ASSERT_CONTAINS(event.input_json, R"("resolution_hz": 20000000)"); // 20MHz
+    ASSERT_CONTAINS(event.input_json, R"("period_ticks": 400000)"); // 20ms
+    ASSERT_CONTAINS(event.input_json, R"("num_outputs": 4)"); // 4 ESCs
 
     // Verify all 4 outputs configured with correct pins and initial pulse width
     ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 1)");
     ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 2)");
     ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 3)");
     ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 4)");
-    ASSERT_CONTAINS(event.input_json, R"("pulse_width_ticks": 20000)");  // 0% throttle = 1ms = 20000 ticks
+    ASSERT_CONTAINS(event.input_json, R"("pulse_width_ticks": 20000)"); // 0% throttle = 1ms = 20000 ticks
 }
 
 TEST(testSetAllThrottle) {
@@ -41,14 +41,14 @@ TEST(testSetAllThrottle) {
         uint16_t throttle;
         uint16_t expected_ticks;
     } test_cases[] = {
-        {0, 20000},      // 0% → 1ms pulse → 20000 ticks
-        {5000, 25000},   // 25% → 1.25ms pulse → 25000 ticks
-        {10000, 30000},  // 50% → 1.5ms pulse → 30000 ticks
-        {20000, 40000}   // 100% → 2ms pulse → 40000 ticks
+        {0, 20000}, // 0% → 1ms pulse → 20000 ticks
+        {5000, 25000}, // 25% → 1.25ms pulse → 25000 ticks
+        {10000, 30000}, // 50% → 1.5ms pulse → 30000 ticks
+        {20000, 40000} // 100% → 2ms pulse → 40000 ticks
     };
 
-    uint16_t throttles[NUM_ESCS] = {test_cases[0].throttle, test_cases[1].throttle,
-                                     test_cases[2].throttle, test_cases[3].throttle};
+    uint16_t throttles[NUM_ESCS] = {test_cases[0].throttle, test_cases[1].throttle, test_cases[2].throttle,
+                                    test_cases[3].throttle};
     controller.setAllThrottle(throttles);
 
     // Should generate 4 mcpwm_comparator_set_compare_value calls

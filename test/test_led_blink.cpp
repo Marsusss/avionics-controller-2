@@ -1,10 +1,10 @@
-#include <iostream>
-#include <sstream>
-#include "test_framework.h"
 #include "../main/config.h"
 #include "../main/led_blink.h"
 #include "../mocks/mock_events.h"
 #include "../mocks/mock_gpio.h"
+#include "test_framework.h"
+#include <iostream>
+#include <sstream>
 
 TEST(testLedBlinkInit) {
     mockEventsClear();
@@ -57,7 +57,7 @@ TEST(testMultipleCycles) {
         // Event 0: gpio_set_level(LED_GPIO_PIN, 1)
         ASSERT_EQ("gpio_set_level", g_mock_events[base + 0].function_name);
         ASSERT_CONTAINS(g_mock_events[base + 0].input_json, R"("gpio_num": 48)");
-        ASSERT_CONTAINS(g_mock_events[base + 0].input_json, R"("level": 1)");  // LED on
+        ASSERT_CONTAINS(g_mock_events[base + 0].input_json, R"("level": 1)"); // LED on
 
         // Event 1: vTaskDelay(LED_ON_TIME_MS)
         ASSERT_EQ("vTaskDelay", g_mock_events[base + 1].function_name);
@@ -66,7 +66,7 @@ TEST(testMultipleCycles) {
         // Event 2: gpio_set_level(LED_GPIO_PIN, 0)
         ASSERT_EQ("gpio_set_level", g_mock_events[base + 2].function_name);
         ASSERT_CONTAINS(g_mock_events[base + 2].input_json, R"("gpio_num": 48)");
-        ASSERT_CONTAINS(g_mock_events[base + 2].input_json, R"("level": 0)");  // LED off
+        ASSERT_CONTAINS(g_mock_events[base + 2].input_json, R"("level": 0)"); // LED off
 
         // Event 3: vTaskDelay(LED_OFF_TIME_MS)
         ASSERT_EQ("vTaskDelay", g_mock_events[base + 3].function_name);

@@ -31,7 +31,7 @@ typedef struct {
 } gpio_config_t;
 
 // Mock GPIO functions
-int gpio_config(const gpio_config_t *config);
+int gpio_config(const gpio_config_t* config);
 int gpio_set_level(gpio_num_t gpio_num, uint32_t level);
 
 // Helper to get last GPIO level for testing

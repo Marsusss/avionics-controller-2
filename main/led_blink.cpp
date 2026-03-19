@@ -2,26 +2,21 @@
 
 #ifdef TESTING_MODE
 // When testing, use mocks
-#include "../mocks/mock_gpio.h"
 #include "../mocks/mock_freertos.h"
+#include "../mocks/mock_gpio.h"
 #else
 // When on real hardware, use ESP-IDF
+#include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "driver/gpio.h"
 #endif
 
 #include "config.h"
 
 // Initialize LED GPIO pin for blinking
 void ledBlinkInit() {
-    gpio_config_t io_conf = {
-        GPIO_INTR_DISABLE,
-        GPIO_MODE_OUTPUT,
-        (1ULL << LED_GPIO_PIN),
-        GPIO_PULLDOWN_DISABLE,
-        GPIO_PULLUP_DISABLE
-    };
+    gpio_config_t io_conf = {GPIO_INTR_DISABLE, GPIO_MODE_OUTPUT, (1ULL << LED_GPIO_PIN),
+                             GPIO_PULLDOWN_DISABLE, GPIO_PULLUP_DISABLE};
     gpio_config(&io_conf);
 }
 

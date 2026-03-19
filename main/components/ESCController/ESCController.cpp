@@ -1,6 +1,6 @@
 #include "ESCController.h"
-#include "../common/mcpwm_utils.h"
 #include "../../config.h"
+#include "../common/mcpwm_utils.h"
 #include <cassert>
 
 #ifdef TESTING_MODE
@@ -19,20 +19,14 @@ void ESCController::init() {
 
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
         outputs[i].gpio_pin = ESC_GPIO_PINS[i];
-        outputs[i].pulse_width_ticks = ESC_THROTTLE_MIN_TICKS;  // 0% throttle
+        outputs[i].pulse_width_ticks = ESC_THROTTLE_MIN_TICKS; // 0% throttle
         escs[i].gpio_pin = ESC_GPIO_PINS[i];
         escs[i].pulse_ticks = ESC_THROTTLE_MIN_TICKS;
     }
 
     // Create square wave PWM generator for all ESCs using shared utility
-    timer = createSquareWavePWMGenerator(
-        ESC_MCPWM_GROUP,
-        ESC_TIMER_RESOLUTION_HZ,
-        ESC_PERIOD_TICKS,
-        outputs,
-        NUM_ESCS,
-        output_handles
-    );
+    timer = createSquareWavePWMGenerator(ESC_MCPWM_GROUP, ESC_TIMER_RESOLUTION_HZ, ESC_PERIOD_TICKS, outputs,
+                                         NUM_ESCS, output_handles);
 
     // Store handles in ESC structs
     for (uint8_t i = 0; i < NUM_ESCS; i++) {

@@ -17,15 +17,15 @@
 // - Final: ready-to-copy config.h line
 // - Continuous: distance readings for verification
 
-#define CALIBRATION_VERBOSE  // Enable verbose calibration output
+#define CALIBRATION_VERBOSE // Enable verbose calibration output
 
 #include "components/UltrasoundSensorController/UltrasoundSensorController.h"
 #include "config.h"
 
 #ifndef TESTING_MODE
+#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "esp_log.h"
 #endif
 
 static const char* TAG = "CALIBRATION";
@@ -59,7 +59,8 @@ extern "C" void app_main() {
     // Print results in format ready for config.h
     printf("constexpr uint16_t ULTRASOUND_TRIGGER_TO_RISE_US[NUM_ULTRASOUND_SENSORS] = {");
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
-        if (i > 0) printf(", ");
+        if (i > 0)
+            printf(", ");
         printf("%u", controller.getTriggerToRise(i));
     }
     printf("};\n");
@@ -78,10 +79,7 @@ extern "C" void app_main() {
         controller.updateDistances();
 
         for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
-            printf("Sensor %d (%c): %u mm\n",
-                   i,
-                   controller.getPosition(i),
-                   controller.getDistance(i));
+            printf("Sensor %d (%c): %u mm\n", i, controller.getPosition(i), controller.getDistance(i));
         }
         printf("\n");
     }

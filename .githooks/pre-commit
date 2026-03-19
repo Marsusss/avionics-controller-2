@@ -1,0 +1,22 @@
+#!/bin/bash
+#
+# Pre-commit hook: auto-formats staged C/C++ files with clang-format.
+# Install: git config core.hooksPath .githooks
+
+if ! command -v clang-format &>/dev/null; then
+    echo "Warning: clang-format not found, skipping format check"
+    exit 0
+fi
+
+# Get staged C/C++ files (excluding deleted files)
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=d | grep -E '\.(cpp|h|c|hpp)$')
+
+if [ -z "$STAGED_FILES" ]; then
+    exit 0
+fi
+
+# Format each file and re-stage it
+for file in $STAGED_FILES; do
+    clang-format -i "$file"
+    git add "$file"
+done

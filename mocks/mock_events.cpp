@@ -8,15 +8,9 @@ std::vector<MockEvent> g_mock_events;
 static std::chrono::steady_clock::time_point g_test_start_time;
 static bool g_test_time_initialized = false;
 
-MockEvent::MockEvent(const std::string& name, const std::string& input,
-                     const std::string& output)
-    : function_name(name),
-      start_time_us(mockEventsGetTimeSinceStart()),
-      end_time_us(0),
-      delta_time_us(0),
-      input_json(input),
-      output_json(output) {
-}
+MockEvent::MockEvent(const std::string& name, const std::string& input, const std::string& output)
+    : function_name(name), start_time_us(mockEventsGetTimeSinceStart()), end_time_us(0), delta_time_us(0),
+      input_json(input), output_json(output) {}
 
 void MockEvent::complete() {
     end_time_us = mockEventsGetTimeSinceStart();
@@ -29,8 +23,7 @@ void mockEventsClear() {
     g_test_time_initialized = true;
 }
 
-void mockEventsLog(const std::string& function_name,
-                   const std::string& input_json,
+void mockEventsLog(const std::string& function_name, const std::string& input_json,
                    const std::string& output_json) {
     MockEvent event(function_name, input_json, output_json);
     event.complete();
@@ -38,14 +31,14 @@ void mockEventsLog(const std::string& function_name,
 }
 
 // Overload that builds JSON from string pairs
-void mockEventsLog(const std::string& function_name,
-                   std::initializer_list<StringPair> input_pairs,
+void mockEventsLog(const std::string& function_name, std::initializer_list<StringPair> input_pairs,
                    const std::string& output_json) {
     std::ostringstream oss;
     oss << "{";
     bool first = true;
     for (const auto& pair : input_pairs) {
-        if (!first) oss << ", ";
+        if (!first)
+            oss << ", ";
         oss << R"(")" << pair.first << R"(": )" << pair.second;
         first = false;
     }
@@ -59,7 +52,6 @@ uint64_t mockEventsGetTimeSinceStart() {
         g_test_time_initialized = true;
     }
     auto now = std::chrono::steady_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(
-        now - g_test_start_time);
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(now - g_test_start_time);
     return static_cast<uint64_t>(duration.count());
 }
