@@ -2,10 +2,11 @@
 #include "../../config.h"
 #include "../common/mcpwm_utils.h"
 #include <cassert>
+#include <climits>
+#include <cstdint>
 
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_mcpwm_cap.h"
-#include "../../../mocks/mock_mcpwm_sync.h"
 #include "../../../mocks/mock_time.h"
 #else
 #include "driver/mcpwm_cap.h"
@@ -68,19 +69,19 @@ void UltrasoundSensorController::updateDistances() {
         uint32_t capture_value;
         uint32_t capture_edge;
 
-        int result =
+        const int result =
             mcpwm_capture_channel_get_last_capture(sensors[i].cap_channel, &capture_value, &capture_edge);
         assert(result == ESP_OK && "Capture channel failed to read");
 
         // Capture timer synced to trigger timer, resets to 0 on every trigger
         // capture_value = time from trigger HIGH to echo LOW
-        uint32_t total_time_us = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
+        const uint32_t total_time_us = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
         // Subtract trigger-to-rise time to get actual sound travel time
         assert(total_time_us > sensors[i].trigger_to_rise_us &&
                "Capture time less than trigger-to-rise time: invalid measurement or wrong calibration");
 
-        uint32_t time_of_flight_us = total_time_us - sensors[i].trigger_to_rise_us;
+        const uint32_t time_of_flight_us = total_time_us - sensors[i].trigger_to_rise_us;
         sensors[i].last_distance_mm = timeUsToDistanceMm(time_of_flight_us);
     }
 
@@ -106,7 +107,7 @@ uint64_t UltrasoundSensorController::getTimeOfNextRequiredAction() const {
 void UltrasoundSensorController::captureEdgeTimestamps(mcpwm_cap_channel_handle_t* channels,
                                                        uint8_t num_channels, uint16_t* timestamps_out_us) {
     // Wait for one trigger cycle to complete
-    uint64_t wait_until = static_cast<uint64_t>(esp_timer_get_time()) + ULTRASOUND_PERIOD_US;
+    const uint64_t wait_until = static_cast<uint64_t>(esp_timer_get_time()) + ULTRASOUND_PERIOD_US;
     while (static_cast<uint64_t>(esp_timer_get_time()) < wait_until) {
     }
 
@@ -115,7 +116,7 @@ void UltrasoundSensorController::captureEdgeTimestamps(mcpwm_cap_channel_handle_
         uint32_t capture_value;
         uint32_t capture_edge;
 
-        int result = mcpwm_capture_channel_get_last_capture(channels[i], &capture_value, &capture_edge);
+        const int result = mcpwm_capture_channel_get_last_capture(channels[i], &capture_value, &capture_edge);
         assert(result == ESP_OK && "Capture channel failed to read");
 
         timestamps_out_us[i] =
@@ -151,17 +152,19 @@ void UltrasoundSensorController::calibrateSensors() {
         uint32_t sum = 0;
 
         for (uint8_t sample = 0; sample < ULTRASOUND_CALIBRATION_SAMPLES; sample++) {
-            uint16_t value = samples[i][sample];
+            const uint16_t value = samples[i][sample];
             sum += value;
-            if (value < min_value)
+            if (value < min_value) {
                 min_value = value;
-            if (value > max_value)
+            }
+            if (value > max_value) {
                 max_value = value;
+            }
         }
 
-        uint16_t average = static_cast<uint16_t>(sum / ULTRASOUND_CALIBRATION_SAMPLES);
-        uint16_t range = max_value - min_value;
-        uint16_t max_allowed_range =
+        const uint16_t average = static_cast<uint16_t>(sum / ULTRASOUND_CALIBRATION_SAMPLES);
+        const uint16_t range = max_value - min_value;
+        const uint16_t max_allowed_range =
             static_cast<uint16_t>((average * ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT) / 100);
 
         assert(range <= max_allowed_range &&

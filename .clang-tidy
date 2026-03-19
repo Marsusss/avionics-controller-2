@@ -4,15 +4,25 @@ Checks: >
   -bugprone-easily-swappable-parameters,
   performance-*,
   -performance-enum-size,
-  readability-redundant-*,
-  readability-misleading-indentation,
-  modernize-use-nullptr,
-  misc-unused-using-decls,
+  misc-const-correctness,
+  misc-include-cleaner,
   misc-redundant-expression,
+  misc-unused-using-decls,
+  modernize-use-nodiscard,
+  modernize-use-nullptr,
+  readability-braces-around-statements,
+  readability-misleading-indentation,
+  readability-redundant-*,
 
-# Exclude naming and modernize-use-using — mocks and mcpwm_utils intentionally
-# use C-style typedefs and ESP-IDF naming conventions (snake_case functions, etc.)
-# to match the hardware API they're mocking.
+# Excluded with rationale:
+# - modernize-avoid-c-arrays: project prefers fixed-size C arrays (CLAUDE.md)
+# - modernize-use-trailing-return-type: stylistic, not a bug
+# - modernize-use-using: typedefs required to match ESP-IDF C API
+# - modernize-use-auto: project prefers explicit types for clarity
+# - modernize-loop-convert: loops often index across multiple parallel arrays
+# - readability-magic-numbers: domain constants (us conversions, speed of sound) are clear in context
+# - misc-use-anonymous-namespace: static is the project convention
+# - bugprone-easily-swappable-parameters: too noisy for hardware API wrappers
 
 WarningsAsErrors: ''
 HeaderFilterRegex: 'main/components/.*\.h$'

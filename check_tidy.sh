@@ -17,7 +17,7 @@ fi
 # Run clang-tidy, filtering to only warnings on our own code
 FAILED=0
 for f in $FILES; do
-    OUTPUT=$(clang-tidy -p test/build "$f" 2>&1 | grep "warning:" | grep -v "Suppressed" || true)
+    OUTPUT=$(clang-tidy -p test/build "$f" 2>&1 | grep "warning:" | grep -v "Suppressed" | grep -v "/mocks/" || true)
     if [ -n "$OUTPUT" ]; then
         echo "--- $f ---"
         echo "$OUTPUT"

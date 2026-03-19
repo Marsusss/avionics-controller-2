@@ -2,6 +2,7 @@
 #include "../../config.h"
 #include "../common/mcpwm_utils.h"
 #include <cassert>
+#include <cstdint>
 
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_mcpwm_utils.h"

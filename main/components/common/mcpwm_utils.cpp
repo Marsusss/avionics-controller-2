@@ -1,4 +1,5 @@
 #include "mcpwm_utils.h"
+#include <cstdint>
 
 #ifdef TESTING_MODE
 #include "../../../mocks/mock_mcpwm.h"
@@ -105,7 +106,7 @@ void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_h
     mcpwm_new_capture_timer(&cap_timer_config, &handles_out->capture_timer);
 
     // Create trigger pulse generator
-    PWMOutputConfig trigger_output = {trigger_pin, trigger_pulse_width_ticks};
+    const PWMOutputConfig trigger_output = {trigger_pin, trigger_pulse_width_ticks};
     PWMOutputHandles trigger_handles;
     handles_out->trigger_timer = createSquareWavePWMGenerator(group_id, resolution_hz, period_ticks,
                                                               &trigger_output, 1, &trigger_handles);

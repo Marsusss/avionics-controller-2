@@ -27,16 +27,16 @@ class UltrasoundSensorController {
 
     void init();
     void updateDistances();
-    uint64_t getTimeOfNextRequiredAction() const;
-    uint32_t getDistance(uint8_t sensor_index) const;
-    char getPosition(uint8_t sensor_index) const;
-    uint16_t getTriggerToRise(uint8_t sensor_index) const;
+    [[nodiscard]] uint64_t getTimeOfNextRequiredAction() const;
+    [[nodiscard]] uint32_t getDistance(uint8_t sensor_index) const;
+    [[nodiscard]] char getPosition(uint8_t sensor_index) const;
+    [[nodiscard]] uint16_t getTriggerToRise(uint8_t sensor_index) const;
 
   private:
     void captureEdgeTimestamps(mcpwm_cap_channel_handle_t* channels, uint8_t num_channels,
                                uint16_t* timestamps_out_us);
     void calibrateSensors();
-    uint32_t timeUsToDistanceMm(uint32_t time_of_flight_us) const;
+    [[nodiscard]] uint32_t timeUsToDistanceMm(uint32_t time_of_flight_us) const;
 
     mcpwm_timer_handle_t trigger_timer;
     mcpwm_oper_handle_t trigger_oper;

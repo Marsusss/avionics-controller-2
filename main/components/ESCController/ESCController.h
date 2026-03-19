@@ -36,11 +36,11 @@ class ESCController {
 
     // Get current throttle for an ESC
     // NOTE: No bounds checking - will crash on invalid index (intentional)
-    uint16_t getThrottle(uint8_t esc_index) const;
+    [[nodiscard]] uint16_t getThrottle(uint8_t esc_index) const;
 
   private:
     // Convert throttle (0-20000) to pulse width in timer ticks (20000-40000)
-    uint16_t throttleToTicks(uint16_t throttle) const;
+    [[nodiscard]] uint16_t throttleToTicks(uint16_t throttle) const;
 
     // Shared MCPWM timer for all ESCs (all run at same 50Hz frequency)
     mcpwm_timer_handle_t timer;
