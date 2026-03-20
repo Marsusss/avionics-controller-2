@@ -1,3 +1,9 @@
+---
+name: pre-commit
+description: Run all pre-commit checks (clang-format, clang-tidy, tests) on the entire codebase, iteratively fix failures, and deliver a report with substantive fixes and workflow recommendations.
+user-invocable: true
+---
+
 # Pre-Commit: Validate, Fix, and Report
 
 Run all pre-commit checks on the entire codebase, iteratively fix failures,
