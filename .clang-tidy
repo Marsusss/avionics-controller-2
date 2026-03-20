@@ -25,5 +25,5 @@ Checks: >
 # - misc-use-anonymous-namespace: static is the project convention
 # - bugprone-easily-swappable-parameters: too noisy for hardware API wrappers
 
-WarningsAsErrors: ''
-HeaderFilterRegex: 'main/components/.*\.h$'
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'main/(components/.*\.h|config\.h)$'

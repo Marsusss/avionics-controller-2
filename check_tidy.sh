@@ -7,7 +7,7 @@ cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DENABLE_SANITIZERS=OFF > /dev
 cd ..
 
 # Find main source files (not mocks or tests — those intentionally use C conventions)
-FILES=$(find main/components/ -name '*.cpp' | sort)
+FILES=$(find main/ -name '*.cpp' | sort)
 
 if [ -z "$FILES" ]; then
     echo "No source files to check."
