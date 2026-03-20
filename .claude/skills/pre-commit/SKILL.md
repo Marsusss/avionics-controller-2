@@ -28,8 +28,11 @@ unless they reveal a pattern worth noting (e.g., "50 files were misformatted —
 consider adding an editor integration or CI format gate").
 
 **Stage B — Static analysis** (`clang-tidy`):
-Ensure `test/build/compile_commands.json` exists (run cmake if not).
-Run `clang-tidy -p test/build` on all `main/**/*.cpp` files.
+Run `./check_tidy.sh` from the project root. This script handles cmake setup,
+runs clang-tidy on all `main/**/*.cpp` files, and filters output to only
+project-relevant warnings (excluding mock/system header noise).
+Do NOT run `clang-tidy` directly — raw output includes ~27k spurious warnings
+from system headers that are not actionable.
 For each warning: read the flagged code, understand the root cause, and fix it.
 Re-stage fixed files.
 
