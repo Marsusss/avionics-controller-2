@@ -6,7 +6,7 @@
 // Storage for simulated capture values per channel
 static std::map<mcpwm_cap_channel_handle_t, uint32_t> g_capture_values;
 static std::map<mcpwm_cap_channel_handle_t, uint32_t> g_capture_edges;
-static uint32_t g_default_capture_value = 8000; // Default: 400us * 20 ticks/us
+static uint32_t g_default_capture_value = 6400; // Default: 400us * 16 ticks/us
 static uint32_t g_default_capture_edge = 0;
 
 // Set capture value for a specific channel (for testing)
@@ -25,7 +25,7 @@ void mockSetDefaultCaptureValue(uint32_t value, uint32_t edge) {
 void mockClearCaptureValues() {
     g_capture_values.clear();
     g_capture_edges.clear();
-    g_default_capture_value = 8000; // Reset to default: 400us * 20 ticks/us
+    g_default_capture_value = 6400; // Reset to default: 400us * 16 ticks/us
     g_default_capture_edge = 0;
 }
 

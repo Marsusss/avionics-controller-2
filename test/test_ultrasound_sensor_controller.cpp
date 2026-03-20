@@ -69,18 +69,18 @@ TEST(testUpdateDistances) {
     mockEventsClear(); // Clear events from init
 
     // Simulate capture values for each sensor
-    // Using config values: ULTRASOUND_CAPTURE_RESOLUTION_HZ = 20MHz (20 ticks per microsecond)
+    // Using config values: ULTRASOUND_CAPTURE_RESOLUTION_HZ = 16MHz (16 ticks per microsecond)
     // For a 1000mm distance:
     //   - Time of flight = 2000mm / 343mm/ms = 5.831ms = 5831us
     //   - Add trigger_to_rise time = 400us (default)
     //   - Total time = 6231us
-    //   - In ticks = 6231 * 20 = 124620 ticks
+    //   - In ticks = 6231 * 16 = 99696 ticks
 
     // Set simulated capture values for 4 sensors
-    // Sensor 0: 1000mm distance -> 6231us -> 124620 ticks
-    // Sensor 1: 2000mm distance -> 12062us -> 241240 ticks
-    // Sensor 2: 500mm distance -> 3315us -> 66300 ticks
-    // Sensor 3: 1500mm distance -> 9146us -> 182920 ticks
+    // Sensor 0: 1000mm distance -> 6231us -> 99696 ticks
+    // Sensor 1: 2000mm distance -> 12062us -> 192992 ticks
+    // Sensor 2: 500mm distance -> 3315us -> 53040 ticks
+    // Sensor 3: 1500mm distance -> 9146us -> 146336 ticks
 
     // Note: We need actual channel handles from init
     // For simplicity, we'll use predictable mock handles based on the order they're created
@@ -107,7 +107,7 @@ TEST(testUpdateDistances) {
     // set capture values for ALL possible channel handles
 
     // Set default capture value for all channels
-    mockSetDefaultCaptureValue(124620, 0); // 1000mm distance
+    mockSetDefaultCaptureValue(99696, 0); // 1000mm distance
 
     controller.updateDistances();
 
@@ -121,8 +121,8 @@ TEST(testUpdateDistances) {
     ASSERT_EQ(NUM_ULTRASOUND_SENSORS, capture_calls);
 
     // Verify distance calculation
-    // With capture value 124620 ticks, trigger_to_rise ~400us:
-    // total_time_us = 124620 / 20 = 6231us
+    // With capture value 99696 ticks, trigger_to_rise ~400us:
+    // total_time_us = 99696 / 16 = 6231us
     // time_of_flight_us = 6231 - 400 = 5831us
     // distance_mm = (5831 * 343) / 2000 = 999.8 ≈ 1000mm (integer division)
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
@@ -141,10 +141,10 @@ TEST(testGetters) {
     controller.init();
 
     // Test getPosition
-    ASSERT_EQ('F', controller.getPosition(0)); // Front
-    ASSERT_EQ('B', controller.getPosition(1)); // Back
-    ASSERT_EQ('L', controller.getPosition(2)); // Left
-    ASSERT_EQ('R', controller.getPosition(3)); // Right
+    ASSERT_TRUE(SensorPosition::Front == controller.getPosition(0));
+    ASSERT_TRUE(SensorPosition::Back == controller.getPosition(1));
+    ASSERT_TRUE(SensorPosition::Left == controller.getPosition(2));
+    ASSERT_TRUE(SensorPosition::Right == controller.getPosition(3));
 
     // Test getTriggerToRise (should be default values or calibrated values)
     // If auto-calibrate is disabled, should match config
@@ -184,14 +184,10 @@ TEST(testDistanceCalculation) {
     };
 
     TestCase test_cases[] = {
-        {100, 10584}, // 100mm -> 582us TOF + 400us = 982us -> 19640 ticks (wait, let me recalculate)
-        // For 100mm:
-        //   TOF = 2*100 / 343 = 0.583ms = 583us
-        //   Total time = 583 + 400 = 983us
-        //   Ticks = 983 * 20 = 19660 ticks
-        {500, 63120}, // 500mm -> 2915us TOF + 400us = 3315us -> 66300 ticks
-        {1000, 124620}, // 1000mm -> 5831us TOF + 400us = 6231us -> 124620 ticks
-        {2000, 249240}, // 2000mm -> 11662us TOF + 400us = 12062us -> 241240 ticks
+        {100, 0},
+        {500, 0},
+        {1000, 0},
+        {2000, 0},
     };
 
     for (const auto& tc : test_cases) {
@@ -201,7 +197,7 @@ TEST(testDistanceCalculation) {
         // TOF = (distance_mm * 2) / 343 (mm/ms) = distance_mm * 2000 / 343 (us)
         uint32_t tof_us = (tc.distance_mm * 2000) / 343;
         uint32_t total_us = tof_us + 400; // Add trigger_to_rise
-        uint32_t ticks = total_us * 20; // Convert to ticks
+        uint32_t ticks = total_us * (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
         // Set default capture value for all channels
         mockSetDefaultCaptureValue(ticks, 0);

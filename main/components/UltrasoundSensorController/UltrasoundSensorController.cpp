@@ -72,6 +72,7 @@ void UltrasoundSensorController::updateDistances() {
 
         // Capture timer synced to trigger timer, resets to 0 on every trigger
         // capture_value = time from trigger HIGH to echo LOW
+        // 16MHz = 16 ticks/us, power-of-2 enables compiler to use bit shift
         const uint32_t total_time_us = capture_value / (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
         // Subtract trigger-to-rise time to get actual sound travel time
@@ -89,7 +90,7 @@ uint32_t UltrasoundSensorController::getDistance(uint8_t sensor_index) const {
     return sensors[sensor_index].last_distance_mm;
 }
 
-char UltrasoundSensorController::getPosition(uint8_t sensor_index) const {
+SensorPosition UltrasoundSensorController::getPosition(uint8_t sensor_index) const {
     return sensors[sensor_index].position;
 }
 

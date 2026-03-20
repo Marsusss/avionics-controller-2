@@ -79,7 +79,8 @@ extern "C" void app_main() {
         controller.updateDistances();
 
         for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
-            printf("Sensor %d (%c): %u mm\n", i, controller.getPosition(i), controller.getDistance(i));
+            printf("Sensor %d (%c): %u mm\n", i, sensorPositionToChar(controller.getPosition(i)),
+                   controller.getDistance(i));
         }
         printf("\n");
     }

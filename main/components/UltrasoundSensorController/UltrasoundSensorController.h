@@ -11,7 +11,7 @@ struct HC_SR04 {
     mcpwm_cap_channel_handle_t cap_channel; // Capture channel for echo pin
     uint16_t trigger_to_rise_us; // Time from trigger to echo rise (us)
     uint32_t last_distance_mm; // Last measured distance in mm
-    char position; // Position: F/B/O/U/R/L (0 if unused)
+    SensorPosition position;
 };
 
 class UltrasoundSensorController {
@@ -22,7 +22,7 @@ class UltrasoundSensorController {
     void updateDistances();
     [[nodiscard]] uint64_t getTimeOfNextRequiredAction() const;
     [[nodiscard]] uint32_t getDistance(uint8_t sensor_index) const;
-    [[nodiscard]] char getPosition(uint8_t sensor_index) const;
+    [[nodiscard]] SensorPosition getPosition(uint8_t sensor_index) const;
     [[nodiscard]] uint16_t getTriggerToRise(uint8_t sensor_index) const;
 
   private:

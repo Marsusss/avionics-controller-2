@@ -50,15 +50,27 @@ constexpr uint8_t ULTRASOUND_TRIGGER_PIN = 5; // Single trigger pin for all sens
 constexpr std::array<uint8_t, NUM_ULTRASOUND_SENSORS> ULTRASOUND_ECHO_PINS = {9, 10, 11,
                                                                               12}; // GPIO pins for echo
 
-// Ultrasound Sensor Positions (F=Front, B=Back, O=Over, U=Under, R=Right, L=Left, 0=unused)
-constexpr std::array<char, NUM_ULTRASOUND_SENSORS> ULTRASOUND_POSITIONS = {'F', 'B', 'L', 'R'};
+// Ultrasound Sensor Positions
+enum class SensorPosition : uint8_t { Front, Back, Over, Under, Right, Left, Unused };
+
+constexpr char sensorPositionToChar(SensorPosition pos) {
+    constexpr char chars[] = {'F', 'B', 'O', 'U', 'R', 'L', '0'};
+    return chars[static_cast<uint8_t>(pos)];
+}
+
+constexpr std::array<SensorPosition, NUM_ULTRASOUND_SENSORS> ULTRASOUND_POSITIONS = {
+    SensorPosition::Front, SensorPosition::Back, SensorPosition::Left, SensorPosition::Right};
 
 // Ultrasound Timing Parameters
 constexpr uint16_t ULTRASOUND_TRIGGER_PULSE_WIDTH_US = 10; // HC-SR04 requires 10us trigger pulse
 constexpr uint16_t ULTRASOUND_PERIOD_US = 32000; // 32ms between triggers (~31.25 Hz)
 constexpr uint16_t ULTRASOUND_READ_OFFSET_US = 2000; // Read distances 2ms before next trigger
-constexpr uint32_t ULTRASOUND_TIMER_RESOLUTION_HZ = 20000000; // 20MHz (same as ESC, 0.05us per tick)
-constexpr uint32_t ULTRASOUND_CAPTURE_RESOLUTION_HZ = 20000000; // 20MHz (same as ESC, 0.05us per tick)
+constexpr uint32_t ULTRASOUND_TIMER_RESOLUTION_HZ = 20000000; // 20MHz (0.05us per tick)
+// Capture timer at 16MHz (power-of-2 MHz) enables bit-shift division (>> 4) instead of
+// integer division (/ 20) when converting ticks to microseconds in the hot path.
+// 16MHz is the largest power-of-2 frequency achievable from the 80MHz APB clock (divider=5).
+// Resolution cost is negligible: 62.5ns vs 50ns per tick (~0.01mm at 343 m/s).
+constexpr uint32_t ULTRASOUND_CAPTURE_RESOLUTION_HZ = 16000000; // 16MHz (0.0625us per tick)
 
 // Ultrasound Sensor Calibration (trigger to echo rise time in microseconds)
 // Accounts for cable length and sensor-specific delays
