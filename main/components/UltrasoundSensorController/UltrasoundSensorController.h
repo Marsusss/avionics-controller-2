@@ -2,15 +2,8 @@
 #define ULTRASOUND_SENSOR_CONTROLLER_H
 
 #include "../../config.h" // For NUM_ULTRASOUND_SENSORS and timing constants
+#include "../common/mcpwm_utils.h"
 #include <cstdint>
-
-// Forward declarations for MCPWM types
-typedef void* mcpwm_timer_handle_t;
-typedef void* mcpwm_oper_handle_t;
-typedef void* mcpwm_gen_handle_t;
-typedef void* mcpwm_cap_timer_handle_t;
-typedef void* mcpwm_cap_channel_handle_t;
-typedef void* mcpwm_sync_handle_t;
 
 // Individual HC-SR04 ultrasound sensor representation
 struct HC_SR04 {
@@ -38,11 +31,7 @@ class UltrasoundSensorController {
     void calibrateSensors();
     [[nodiscard]] uint32_t timeUsToDistanceMm(uint32_t time_of_flight_us) const;
 
-    mcpwm_timer_handle_t trigger_timer;
-    mcpwm_oper_handle_t trigger_oper;
-    mcpwm_gen_handle_t trigger_gen;
     mcpwm_cap_timer_handle_t capture_timer;
-    mcpwm_sync_handle_t sync_source;
     uint64_t next_action_time_us;
     uint64_t init_time_us;
 };

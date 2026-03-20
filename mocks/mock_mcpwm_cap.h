@@ -1,15 +1,11 @@
 #ifndef MOCK_MCPWM_CAP_H
 #define MOCK_MCPWM_CAP_H
 
+#include "mock_utils.h"
 #include <cstdint>
 
 // Forward declarations
 typedef void* mcpwm_cap_channel_handle_t;
-
-// ESP-IDF return code
-#ifndef ESP_OK
-enum { ESP_OK = 0 };
-#endif
 
 // Mock MCPWM capture functions
 int mcpwm_capture_channel_get_last_capture(mcpwm_cap_channel_handle_t cap_channel, uint32_t* out_value,

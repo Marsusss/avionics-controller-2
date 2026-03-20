@@ -21,10 +21,12 @@ void mockSetDefaultCaptureValue(uint32_t value, uint32_t edge) {
     g_default_capture_edge = edge;
 }
 
-// Clear all capture values
+// Clear all capture values and reset default
 void mockClearCaptureValues() {
     g_capture_values.clear();
     g_capture_edges.clear();
+    g_default_capture_value = 8000; // Reset to default: 400us * 20 ticks/us
+    g_default_capture_edge = 0;
 }
 
 int mcpwm_capture_channel_get_last_capture(mcpwm_cap_channel_handle_t cap_channel, uint32_t* out_value,

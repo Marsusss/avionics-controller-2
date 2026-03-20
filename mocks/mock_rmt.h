@@ -5,11 +5,11 @@
 #include <cstdint>
 
 // Mock ESP-IDF types
-typedef int gpio_num_t;
+#include "mock_utils.h"
 typedef void* rmt_channel_handle_t;
 typedef void* rmt_encoder_handle_t;
 
-enum { RMT_CLK_SRC_DEFAULT = 0, ESP_OK = 0, ESP_ERR_NO_MEM = -1 };
+enum { RMT_CLK_SRC_DEFAULT = 0 };
 
 // Mock RMT TX channel configuration flags
 struct rmt_tx_channel_config_flags_t {

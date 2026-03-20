@@ -1,6 +1,7 @@
 #ifndef MOCK_GPIO_H
 #define MOCK_GPIO_H
 
+#include "mock_utils.h"
 #include <cstdint>
 
 // Mock ESP-IDF GPIO types and functions
@@ -19,8 +20,6 @@ typedef enum {
 typedef enum {
     GPIO_PULLUP_DISABLE = 0,
 } gpio_pullup_t;
-
-typedef int gpio_num_t;
 
 typedef struct {
     gpio_int_type_t intr_type;

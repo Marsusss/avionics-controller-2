@@ -106,11 +106,8 @@ TEST(testUpdateDistances) {
     // channels) Second test (this one): handles start fresh but increment from previous test So we need to
     // set capture values for ALL possible channel handles
 
-    // Simpler: Set capture values for a wide range to cover all channels
-    for (int i = 5000; i < 5050; i++) {
-        void* handle = (void*)(intptr_t)i;
-        mockSetCaptureValue(handle, 124620, 0); // 1000mm distance
-    }
+    // Set default capture value for all channels
+    mockSetDefaultCaptureValue(124620, 0); // 1000mm distance
 
     controller.updateDistances();
 
@@ -206,11 +203,8 @@ TEST(testDistanceCalculation) {
         uint32_t total_us = tof_us + 400; // Add trigger_to_rise
         uint32_t ticks = total_us * 20; // Convert to ticks
 
-        // Set capture values for all possible channel handles
-        for (int i = 5000; i < 5100; i++) {
-            void* handle = (void*)(intptr_t)i;
-            mockSetCaptureValue(handle, ticks, 0);
-        }
+        // Set default capture value for all channels
+        mockSetDefaultCaptureValue(ticks, 0);
 
         mockEventsClear();
         controller.updateDistances();

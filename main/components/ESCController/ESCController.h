@@ -2,21 +2,13 @@
 #define ESC_CONTROLLER_H
 
 #include "../../config.h" // For NUM_ESCS and ESC timing constants
+#include "../common/mcpwm_utils.h"
 #include <array>
 #include <cstdint>
 
-// Forward declarations for MCPWM types
-typedef void* mcpwm_timer_handle_t;
-typedef void* mcpwm_oper_handle_t;
-typedef void* mcpwm_cmpr_handle_t;
-typedef void* mcpwm_gen_handle_t;
-
 // Individual ESC representation
 struct ESC {
-    uint8_t gpio_pin; // GPIO pin number
-    mcpwm_oper_handle_t oper; // MCPWM operator handle
     mcpwm_cmpr_handle_t cmpr; // MCPWM comparator handle (controls pulse width)
-    mcpwm_gen_handle_t gen; // MCPWM generator handle (outputs PWM)
     uint16_t pulse_ticks; // Current pulse width in timer ticks (20000-40000)
 };
 

@@ -2,11 +2,7 @@
 #define MOCK_MCPWM_UTILS_H
 
 #include "../main/components/common/mcpwm_utils.h"
-
-// ESP-IDF return code
-#ifndef ESP_OK
-enum { ESP_OK = 0 };
-#endif
+#include "mock_utils.h"
 
 // Mock implementations of mcpwm_utils functions
 // These log to mock_events instead of calling real hardware

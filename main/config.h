@@ -19,7 +19,6 @@ static_assert(NUM_ESCS <= 8, "Maximum 8 ESCs supported (M1-M8)");
 
 // ESC MCPWM Allocation
 constexpr uint8_t ESC_MCPWM_GROUP = MCPWM_GROUP_0;
-constexpr uint8_t ESC_MCPWM_TIMER = 0;
 
 // ESC GPIO Pin Assignments
 constexpr std::array<uint8_t, NUM_ESCS> ESC_GPIO_PINS = {1, 2, 3, 4}; // GPIO pins for each motor
@@ -45,7 +44,6 @@ constexpr uint8_t NUM_ULTRASOUND_SENSORS = 4; // Number of HC-SR04 sensors (max 
 
 // Ultrasound MCPWM Allocation
 constexpr uint8_t ULTRASOUND_MCPWM_GROUP = MCPWM_GROUP_0;
-constexpr uint8_t ULTRASOUND_MCPWM_TIMER = 1;
 
 // Ultrasound Sensor Pin Assignments
 constexpr uint8_t ULTRASOUND_TRIGGER_PIN = 5; // Single trigger pin for all sensors

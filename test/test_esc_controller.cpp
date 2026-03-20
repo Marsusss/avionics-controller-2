@@ -52,13 +52,18 @@ TEST(testSetAllThrottle) {
                                                 test_cases[2].throttle, test_cases[3].throttle};
     controller.setAllThrottle(throttles);
 
-    // Should generate 4 mcpwm_comparator_set_compare_value calls
-    ASSERT_EQ(4, static_cast<int>(g_mock_events.size()));
+    // ESC 0 stays at 0% throttle (same as init), so no-op guard skips the hardware write
+    // Only ESCs 1-3 generate mcpwm_comparator_set_compare_value calls
+    ASSERT_EQ(3, static_cast<int>(g_mock_events.size()));
 
-    for (uint8_t i = 0; i < 4; i++) {
+    for (uint8_t i = 0; i < 3; i++) {
         ASSERT_EQ("mcpwm_comparator_set_compare_value", g_mock_events[i].function_name);
         ASSERT_CONTAINS(g_mock_events[i].input_json,
-                        ("\"cmp_value\": " + std::to_string(test_cases[i].expected_ticks)).c_str());
+                        ("\"cmp_value\": " + std::to_string(test_cases[i + 1].expected_ticks)).c_str());
+    }
+
+    // Verify all throttle values via getter (including the no-op ESC 0)
+    for (uint8_t i = 0; i < 4; i++) {
         ASSERT_EQ(test_cases[i].throttle, controller.getThrottle(i));
     }
 }

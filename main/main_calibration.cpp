@@ -37,7 +37,7 @@ extern "C" void app_main() {
     ESP_LOGI(TAG, "");
     ESP_LOGI(TAG, "Number of sensors: %d", NUM_ULTRASOUND_SENSORS);
     ESP_LOGI(TAG, "Samples per sensor: %d", ULTRASOUND_CALIBRATION_SAMPLES);
-    ESP_LOGI(TAG, "Max variance allowed: %d%%", ULTRASOUND_CALIBRATION_MAX_VARIANCE_PERCENT);
+    ESP_LOGI(TAG, "Max variance allowed: %d%%", ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT);
     ESP_LOGI(TAG, "");
 
     // Initialize controller (will auto-calibrate all sensors with value 0)

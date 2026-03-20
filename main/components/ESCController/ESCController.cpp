@@ -22,7 +22,6 @@ void ESCController::init() {
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
         outputs[i].gpio_pin = ESC_GPIO_PINS[i];
         outputs[i].pulse_width_ticks = ESC_THROTTLE_MIN_TICKS; // 0% throttle
-        escs[i].gpio_pin = ESC_GPIO_PINS[i];
         escs[i].pulse_ticks = ESC_THROTTLE_MIN_TICKS;
     }
 
@@ -30,11 +29,9 @@ void ESCController::init() {
     timer = createSquareWavePWMGenerator(ESC_MCPWM_GROUP, ESC_TIMER_RESOLUTION_HZ, ESC_PERIOD_TICKS,
                                          outputs.data(), NUM_ESCS, output_handles.data());
 
-    // Store handles in ESC structs
+    // Store comparator handles (only handle needed at runtime for setThrottle)
     for (uint8_t i = 0; i < NUM_ESCS; i++) {
-        escs[i].oper = output_handles[i].oper;
         escs[i].cmpr = output_handles[i].cmpr;
-        escs[i].gen = output_handles[i].gen;
     }
 }
 
@@ -45,8 +42,12 @@ void ESCController::setThrottle(uint8_t esc_index, uint16_t throttle) {
 
     // Update pulse width and comparator value
     // Takes effect on next timer zero (max 20ms latency at 50Hz update rate)
-    escs[esc_index].pulse_ticks = throttleToTicks(throttle);
-    mcpwm_comparator_set_compare_value(escs[esc_index].cmpr, escs[esc_index].pulse_ticks);
+    const uint16_t new_ticks = throttleToTicks(throttle);
+    if (new_ticks == escs[esc_index].pulse_ticks) {
+        return;
+    }
+    escs[esc_index].pulse_ticks = new_ticks;
+    mcpwm_comparator_set_compare_value(escs[esc_index].cmpr, new_ticks);
 }
 
 void ESCController::setAllThrottle(const std::array<uint16_t, NUM_ESCS>& throttles) {

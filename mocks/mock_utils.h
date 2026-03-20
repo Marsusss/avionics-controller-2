@@ -3,11 +3,18 @@
 
 #include <cstdint>
 
+// Forward declarations for common ESP-IDF types used across mocks
+#ifndef ESP_OK
+enum { ESP_OK = 0, ESP_ERR_NO_MEM = -1 };
+#endif
+
+typedef int gpio_num_t;
+
 // Shared counter for creating unique mock handles across all mocks
-static int g_mock_handle_counter = 0;
+inline int g_mock_handle_counter = 0;
 
 // Helper function to create unique mock handles
-static inline void* createMockHandle() {
+inline void* createMockHandle() {
     return reinterpret_cast<void*>(static_cast<intptr_t>(++g_mock_handle_counter));
 }
 

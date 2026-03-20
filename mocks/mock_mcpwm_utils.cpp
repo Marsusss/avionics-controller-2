@@ -1,8 +1,7 @@
 #include "mock_mcpwm_utils.h"
 #include "mock_events.h"
+#include "mock_utils.h"
 #include <sstream>
-
-static int g_next_handle = 5000;
 
 mcpwm_timer_handle_t createSquareWavePWMGenerator(uint8_t group_id, uint32_t resolution_hz,
                                                   uint32_t period_ticks, const PWMOutputConfig* outputs,
@@ -20,12 +19,12 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(uint8_t group_id, uint32_t res
     }
     input << "]}";
 
-    mcpwm_timer_handle_t timer = (void*)(intptr_t)(g_next_handle++);
+    mcpwm_timer_handle_t timer = createMockHandle();
 
     for (uint8_t i = 0; i < num_outputs; i++) {
-        handles_out[i].oper = (void*)(intptr_t)(g_next_handle++);
-        handles_out[i].cmpr = (void*)(intptr_t)(g_next_handle++);
-        handles_out[i].gen = (void*)(intptr_t)(g_next_handle++);
+        handles_out[i].oper = createMockHandle();
+        handles_out[i].cmpr = createMockHandle();
+        handles_out[i].gen = createMockHandle();
     }
 
     std::ostringstream output;
@@ -53,7 +52,7 @@ void createCaptureChannels(mcpwm_cap_timer_handle_t capture_timer, const uint8_t
     input << "]}";
 
     for (uint8_t i = 0; i < num_channels; i++) {
-        channels_out[i] = (void*)(intptr_t)(g_next_handle++);
+        channels_out[i] = createMockHandle();
     }
 
     mockEventsLog("createCaptureChannels", input.str());
@@ -65,7 +64,7 @@ void syncCaptureTimerToTrigger(mcpwm_timer_handle_t trigger_timer, mcpwm_cap_tim
     input << "{\"trigger_timer\": " << (intptr_t)trigger_timer
           << ", \"capture_timer\": " << (intptr_t)capture_timer << "}";
 
-    *sync_source_out = (void*)(intptr_t)(g_next_handle++);
+    *sync_source_out = createMockHandle();
 
     std::ostringstream output;
     output << "{\"sync_source\": " << (intptr_t)*sync_source_out << "}";
@@ -95,14 +94,14 @@ void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_h
     }
     input << "]}";
 
-    handles_out->trigger_timer = (void*)(intptr_t)(g_next_handle++);
-    handles_out->trigger_oper = (void*)(intptr_t)(g_next_handle++);
-    handles_out->trigger_gen = (void*)(intptr_t)(g_next_handle++);
-    handles_out->capture_timer = (void*)(intptr_t)(g_next_handle++);
-    handles_out->sync_source = (void*)(intptr_t)(g_next_handle++);
+    handles_out->trigger_timer = createMockHandle();
+    handles_out->trigger_oper = createMockHandle();
+    handles_out->trigger_gen = createMockHandle();
+    handles_out->capture_timer = createMockHandle();
+    handles_out->sync_source = createMockHandle();
 
     for (uint8_t i = 0; i < num_capture_channels; i++) {
-        capture_channels_out[i] = (void*)(intptr_t)(g_next_handle++);
+        capture_channels_out[i] = createMockHandle();
     }
 
     mockEventsLog("createSynchronizedTriggerAndCapture", input.str());

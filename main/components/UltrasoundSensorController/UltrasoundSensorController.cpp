@@ -42,12 +42,8 @@ void UltrasoundSensorController::init() {
                                         true, // capture_falling_edge
                                         &handles, cap_channels.data());
 
-    // Store handles
-    trigger_timer = handles.trigger_timer;
-    trigger_oper = handles.trigger_oper;
-    trigger_gen = handles.trigger_gen;
+    // Store capture timer (needed for calibration channel creation)
     capture_timer = handles.capture_timer;
-    sync_source = handles.sync_source;
 
     // Store channel handles in sensor structs
     for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
