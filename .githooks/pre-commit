@@ -3,62 +3,59 @@
 # Pre-commit hook: auto-formats staged C/C++ files, runs tidy and tests.
 # Install: git config core.hooksPath .githooks
 
+set -e
+
+# Require all tools
+for tool in clang-format clang-tidy cmake; do
+    if ! command -v "$tool" &>/dev/null; then
+        echo "Pre-commit: $tool not found. Install it before committing."
+        exit 1
+    fi
+done
+
 # --- Stage 1: Auto-format ---
 
-if ! command -v clang-format &>/dev/null; then
-    echo "Warning: clang-format not found, skipping format check"
-else
-    # Get staged C/C++ files (excluding deleted files)
-    STAGED_FILES=$(git diff --cached --name-only --diff-filter=d | grep -E '\.(cpp|h|c|hpp)$')
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=d | grep -E '\.(cpp|h|c|hpp)$' || true)
 
-    if [ -n "$STAGED_FILES" ]; then
-        for file in $STAGED_FILES; do
-            clang-format -i "$file"
-            git add "$file"
-        done
-    fi
+if [ -n "$STAGED_FILES" ]; then
+    for file in $STAGED_FILES; do
+        clang-format -i "$file"
+        git add "$file"
+    done
 fi
 
-# --- Stage 2: clang-tidy on staged component files ---
+# --- Stage 2: clang-tidy on staged main/ source files ---
 
-if command -v clang-tidy &>/dev/null; then
-    STAGED_CPP=$(git diff --cached --name-only --diff-filter=d | grep -E '^main/.*\.cpp$')
+STAGED_CPP=$(git diff --cached --name-only --diff-filter=d | grep -E '^main/.*\.cpp$' || true)
 
-    if [ -n "$STAGED_CPP" ]; then
-        # Generate compile_commands.json if missing
-        if [ ! -f test/build/compile_commands.json ]; then
-            (cd test && cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DENABLE_SANITIZERS=OFF > /dev/null 2>&1)
-        fi
-
-        TIDY_FAILED=0
-        for f in $STAGED_CPP; do
-            OUTPUT=$(clang-tidy -p test/build "$f" 2>&1 | grep "warning:" | grep -v "Suppressed" | grep -v "/mocks/" || true)
-            if [ -n "$OUTPUT" ]; then
-                echo "clang-tidy: $f"
-                echo "$OUTPUT"
-                TIDY_FAILED=1
-            fi
-        done
-
-        if [ "$TIDY_FAILED" = "1" ]; then
-            echo ""
-            echo "Pre-commit: clang-tidy found issues. Fix them before committing."
-            exit 1
-        fi
+if [ -n "$STAGED_CPP" ]; then
+    # Generate compile_commands.json if missing
+    if [ ! -f test/build/compile_commands.json ]; then
+        (cd test && cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DENABLE_SANITIZERS=OFF > /dev/null 2>&1)
     fi
-else
-    echo "Warning: clang-tidy not found, skipping lint check"
+
+    TIDY_FAILED=0
+    for f in $STAGED_CPP; do
+        OUTPUT=$(clang-tidy -p test/build "$f" 2>&1 | grep "warning:" | grep -v "Suppressed" | grep -v "/mocks/" || true)
+        if [ -n "$OUTPUT" ]; then
+            echo "clang-tidy: $f"
+            echo "$OUTPUT"
+            TIDY_FAILED=1
+        fi
+    done
+
+    if [ "$TIDY_FAILED" = "1" ]; then
+        echo ""
+        echo "Pre-commit: clang-tidy found issues. Fix them before committing."
+        exit 1
+    fi
 fi
 
 # --- Stage 3: Run tests ---
 
-if [ -f test/build_and_run.sh ]; then
-    echo "Pre-commit: running tests..."
-    if ! (cd test && ./build_and_run.sh) > /dev/null 2>&1; then
-        echo "Pre-commit: tests failed. Fix them before committing."
-        echo "Run 'cd test && ./build_and_run.sh' to see details."
-        exit 1
-    fi
-else
-    echo "Warning: test/build_and_run.sh not found, skipping tests"
+echo "Pre-commit: running tests..."
+if ! (cd test && ./build_and_run.sh) > /dev/null 2>&1; then
+    echo "Pre-commit: tests failed. Fix them before committing."
+    echo "Run 'cd test && ./build_and_run.sh' to see details."
+    exit 1
 fi
