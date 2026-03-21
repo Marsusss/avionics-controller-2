@@ -141,6 +141,12 @@ GitHub Actions (Ubuntu 24.04) runs on every push/PR:
 - **format**: Checks all C++ files are clang-formatted (pinned to v18)
 - **lint**: Runs clang-tidy static analysis on component source files
 
+## PR Review
+
+Read PR comments: `scripts/pr-comments.sh <PR_NUMBER>` (inline + conversation comments, no auth needed).
+- List changed files: `scripts/pr-comments.sh <PR_NUMBER> files`
+- Read one comment: `scripts/pr-comments.sh <PR_NUMBER> <COMMENT_ID>`
+
 ## Short-Term Plan
 
 - [x] Refine CLAUDE.md
