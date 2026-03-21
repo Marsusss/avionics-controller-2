@@ -35,11 +35,12 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(uint8_t group_id, uint32_t res
 }
 
 void createCaptureChannels(mcpwm_cap_timer_handle_t capture_timer, const uint8_t* gpio_pins,
-                           uint8_t num_channels, bool capture_rising_edge, bool capture_falling_edge,
-                           mcpwm_cap_channel_handle_t* channels_out) {
+                           uint8_t num_channels, uint8_t capture_prescale, bool capture_rising_edge,
+                           bool capture_falling_edge, mcpwm_cap_channel_handle_t* channels_out) {
     std::ostringstream input;
     input << "{\"capture_timer\": " << (intptr_t)capture_timer
           << ", \"num_channels\": " << static_cast<int>(num_channels)
+          << ", \"capture_prescale\": " << static_cast<int>(capture_prescale)
           << ", \"capture_rising_edge\": " << (capture_rising_edge ? "true" : "false")
           << ", \"capture_falling_edge\": " << (capture_falling_edge ? "true" : "false")
           << ", \"gpio_pins\": [";
@@ -75,14 +76,15 @@ void syncCaptureTimerToTrigger(mcpwm_timer_handle_t trigger_timer, mcpwm_cap_tim
 void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_hz, uint32_t period_ticks,
                                          uint8_t trigger_pin, uint32_t trigger_pulse_width_ticks,
                                          const uint8_t* capture_pins, uint8_t num_capture_channels,
-                                         bool capture_rising_edge, bool capture_falling_edge,
-                                         SynchronizedCaptureHandles* handles_out,
+                                         uint8_t capture_prescale, bool capture_rising_edge,
+                                         bool capture_falling_edge, SynchronizedCaptureHandles* handles_out,
                                          mcpwm_cap_channel_handle_t* capture_channels_out) {
     std::ostringstream input;
     input << "{\"group_id\": " << static_cast<int>(group_id) << ", \"resolution_hz\": " << resolution_hz
           << ", \"period_ticks\": " << period_ticks << ", \"trigger_pin\": " << static_cast<int>(trigger_pin)
           << ", \"trigger_pulse_width_ticks\": " << trigger_pulse_width_ticks
           << ", \"num_capture_channels\": " << static_cast<int>(num_capture_channels)
+          << ", \"capture_prescale\": " << static_cast<int>(capture_prescale)
           << ", \"capture_rising_edge\": " << (capture_rising_edge ? "true" : "false")
           << ", \"capture_falling_edge\": " << (capture_falling_edge ? "true" : "false")
           << ", \"capture_pins\": [";

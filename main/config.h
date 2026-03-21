@@ -51,6 +51,7 @@ constexpr std::array<uint8_t, NUM_ULTRASOUND_SENSORS> ULTRASOUND_ECHO_PINS = {9,
                                                                               12}; // GPIO pins for echo
 
 // Ultrasound Sensor Positions
+// WARNING: sensorPositionToChar relies on enum order — update chars[] if reordered
 enum class SensorPosition : uint8_t { Front, Back, Over, Under, Right, Left, Unused };
 
 constexpr char sensorPositionToChar(SensorPosition pos) {
@@ -87,10 +88,16 @@ constexpr uint8_t ULTRASOUND_CALIBRATION_MAX_RANGE_PERCENT =
 // At 20°C: 343 m/s
 constexpr uint32_t SPEED_OF_SOUND_M_PER_S = 343;
 
+// ESP32-S3 APB clock frequency (capture timer source clock)
+constexpr uint32_t APB_CLK_FREQ_HZ = 80000000;
+
 // Ultrasound Derived Constants (computed at compile time)
 constexpr uint16_t ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS =
     ULTRASOUND_TRIGGER_PULSE_WIDTH_US * (ULTRASOUND_TIMER_RESOLUTION_HZ / 1000000);
 constexpr uint32_t ULTRASOUND_PERIOD_TICKS =
     ULTRASOUND_PERIOD_US * (ULTRASOUND_TIMER_RESOLUTION_HZ / 1000000);
+constexpr uint8_t ULTRASOUND_CAPTURE_PRESCALE = APB_CLK_FREQ_HZ / ULTRASOUND_CAPTURE_RESOLUTION_HZ;
+static_assert(APB_CLK_FREQ_HZ % ULTRASOUND_CAPTURE_RESOLUTION_HZ == 0,
+              "Capture resolution must divide APB clock evenly");
 
 #endif // CONFIG_H

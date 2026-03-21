@@ -35,6 +35,7 @@ TEST(testUltrasoundSensorControllerInit) {
     ASSERT_CONTAINS(event.input_json, R"("trigger_pin": 5)");
     ASSERT_CONTAINS(event.input_json, R"("trigger_pulse_width_ticks": 200)"); // 10us * 20MHz
     ASSERT_CONTAINS(event.input_json, R"("num_capture_channels": 4)");
+    ASSERT_CONTAINS(event.input_json, R"("capture_prescale": 5)"); // 80MHz / 16MHz
     ASSERT_CONTAINS(event.input_json, R"("capture_rising_edge": false)");
     ASSERT_CONTAINS(event.input_json, R"("capture_falling_edge": true)");
 
@@ -48,7 +49,8 @@ TEST(testUltrasoundSensorControllerInit) {
         for (const auto& e : g_mock_events) {
             if (e.function_name == "createCaptureChannels") {
                 found_calibration = true;
-                // Verify calibration uses rising edge
+                // Verify calibration uses rising edge and correct prescale
+                ASSERT_CONTAINS(e.input_json, R"("capture_prescale": 5)");
                 ASSERT_CONTAINS(e.input_json, R"("capture_rising_edge": true)");
                 ASSERT_CONTAINS(e.input_json, R"("capture_falling_edge": false)");
                 break;
@@ -178,38 +180,24 @@ TEST(testDistanceCalculation) {
     mockEventsClear();
 
     // Test various distances
-    struct TestCase {
-        uint32_t distance_mm;
-        uint32_t expected_capture_ticks;
-    };
+    uint32_t test_distances_mm[] = {100, 500, 1000, 2000};
 
-    TestCase test_cases[] = {
-        {100, 0},
-        {500, 0},
-        {1000, 0},
-        {2000, 0},
-    };
-
-    for (const auto& tc : test_cases) {
+    for (const auto& expected_mm : test_distances_mm) {
         mockClearCaptureValues();
 
         // Calculate expected ticks from distance
         // TOF = (distance_mm * 2) / 343 (mm/ms) = distance_mm * 2000 / 343 (us)
-        uint32_t tof_us = (tc.distance_mm * 2000) / 343;
+        uint32_t tof_us = (expected_mm * 2000) / 343;
         uint32_t total_us = tof_us + 400; // Add trigger_to_rise
         uint32_t ticks = total_us * (ULTRASOUND_CAPTURE_RESOLUTION_HZ / 1000000);
 
-        // Set default capture value for all channels
         mockSetDefaultCaptureValue(ticks, 0);
-
         mockEventsClear();
         controller.updateDistances();
 
-        // Verify calculated distance matches expected
         for (uint8_t i = 0; i < NUM_ULTRASOUND_SENSORS; i++) {
             uint32_t distance = controller.getDistance(i);
-            // Allow ±1mm tolerance for integer rounding
-            ASSERT_EQ(true, distance >= tc.distance_mm - 1 && distance <= tc.distance_mm + 1);
+            ASSERT_EQ(true, distance >= expected_mm - 1 && distance <= expected_mm + 1);
         }
     }
 }

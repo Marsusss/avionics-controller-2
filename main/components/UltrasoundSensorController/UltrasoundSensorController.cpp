@@ -37,7 +37,7 @@ void UltrasoundSensorController::init() {
     createSynchronizedTriggerAndCapture(ULTRASOUND_MCPWM_GROUP, ULTRASOUND_TIMER_RESOLUTION_HZ,
                                         ULTRASOUND_PERIOD_TICKS, ULTRASOUND_TRIGGER_PIN,
                                         ULTRASOUND_TRIGGER_PULSE_WIDTH_TICKS, ULTRASOUND_ECHO_PINS.data(),
-                                        NUM_ULTRASOUND_SENSORS,
+                                        NUM_ULTRASOUND_SENSORS, ULTRASOUND_CAPTURE_PRESCALE,
                                         false, // capture_rising_edge
                                         true, // capture_falling_edge
                                         &handles, cap_channels.data());
@@ -126,6 +126,7 @@ void UltrasoundSensorController::calibrateSensors() {
     // Create temporary capture channels for RISING edge calibration
     std::array<mcpwm_cap_channel_handle_t, NUM_ULTRASOUND_SENSORS> temp_channels;
     createCaptureChannels(capture_timer, ULTRASOUND_ECHO_PINS.data(), NUM_ULTRASOUND_SENSORS,
+                          ULTRASOUND_CAPTURE_PRESCALE,
                           true, // capture_rising_edge
                           false, // capture_falling_edge
                           temp_channels.data());

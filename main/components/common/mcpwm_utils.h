@@ -39,8 +39,8 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(uint8_t group_id, uint32_t res
                                                   uint8_t num_outputs, PWMOutputHandles* handles_out);
 
 void createCaptureChannels(mcpwm_cap_timer_handle_t capture_timer, const uint8_t* gpio_pins,
-                           uint8_t num_channels, bool capture_rising_edge, bool capture_falling_edge,
-                           mcpwm_cap_channel_handle_t* channels_out);
+                           uint8_t num_channels, uint8_t capture_prescale, bool capture_rising_edge,
+                           bool capture_falling_edge, mcpwm_cap_channel_handle_t* channels_out);
 
 void syncCaptureTimerToTrigger(mcpwm_timer_handle_t trigger_timer, mcpwm_cap_timer_handle_t capture_timer,
                                mcpwm_sync_handle_t* sync_source_out);
@@ -48,8 +48,8 @@ void syncCaptureTimerToTrigger(mcpwm_timer_handle_t trigger_timer, mcpwm_cap_tim
 void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_hz, uint32_t period_ticks,
                                          uint8_t trigger_pin, uint32_t trigger_pulse_width_ticks,
                                          const uint8_t* capture_pins, uint8_t num_capture_channels,
-                                         bool capture_rising_edge, bool capture_falling_edge,
-                                         SynchronizedCaptureHandles* handles_out,
+                                         uint8_t capture_prescale, bool capture_rising_edge,
+                                         bool capture_falling_edge, SynchronizedCaptureHandles* handles_out,
                                          mcpwm_cap_channel_handle_t* capture_channels_out);
 
 #endif // MCPWM_UTILS_H

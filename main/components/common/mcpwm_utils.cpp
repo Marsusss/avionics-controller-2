@@ -65,11 +65,11 @@ mcpwm_timer_handle_t createSquareWavePWMGenerator(uint8_t group_id, uint32_t res
 }
 
 void createCaptureChannels(mcpwm_cap_timer_handle_t capture_timer, const uint8_t* gpio_pins,
-                           uint8_t num_channels, bool capture_rising_edge, bool capture_falling_edge,
-                           mcpwm_cap_channel_handle_t* channels_out) {
+                           uint8_t num_channels, uint8_t capture_prescale, bool capture_rising_edge,
+                           bool capture_falling_edge, mcpwm_cap_channel_handle_t* channels_out) {
     for (uint8_t i = 0; i < num_channels; i++) {
         mcpwm_capture_channel_config_t cap_ch_config = {.gpio_num = gpio_pins[i],
-                                                        .prescale = 1,
+                                                        .prescale = capture_prescale,
                                                         .flags = {.neg_edge = capture_falling_edge,
                                                                   .pos_edge = capture_rising_edge,
                                                                   .pull_up = false,
@@ -97,8 +97,8 @@ void syncCaptureTimerToTrigger(mcpwm_timer_handle_t trigger_timer, mcpwm_cap_tim
 void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_hz, uint32_t period_ticks,
                                          uint8_t trigger_pin, uint32_t trigger_pulse_width_ticks,
                                          const uint8_t* capture_pins, uint8_t num_capture_channels,
-                                         bool capture_rising_edge, bool capture_falling_edge,
-                                         SynchronizedCaptureHandles* handles_out,
+                                         uint8_t capture_prescale, bool capture_rising_edge,
+                                         bool capture_falling_edge, SynchronizedCaptureHandles* handles_out,
                                          mcpwm_cap_channel_handle_t* capture_channels_out) {
     // Create capture timer
     mcpwm_capture_timer_config_t cap_timer_config = {
@@ -118,8 +118,8 @@ void createSynchronizedTriggerAndCapture(uint8_t group_id, uint32_t resolution_h
                               &handles_out->sync_source);
 
     // Create capture channels
-    createCaptureChannels(handles_out->capture_timer, capture_pins, num_capture_channels, capture_rising_edge,
-                          capture_falling_edge, capture_channels_out);
+    createCaptureChannels(handles_out->capture_timer, capture_pins, num_capture_channels, capture_prescale,
+                          capture_rising_edge, capture_falling_edge, capture_channels_out);
 
     // Enable and start capture timer
     mcpwm_capture_timer_enable(handles_out->capture_timer);
