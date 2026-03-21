@@ -1,0 +1,437 @@
+# Autonomous Hardware Testing - Discussion Topics
+
+## Vision
+
+Enable Claude Code to autonomously test ESP32-S3 firmware against real hardware,
+using logic analyzers as its "eyes" and serial ports as its "hands". The human
+sets up breadboards once; Claude Code loops: flash, capture, analyze, learn.
+
+---
+
+## 1. Infrastructure & Tooling Setup
+
+### 1.1 ESP-IDF CLI Toolchain
+- How is ESP-IDF installed? Path, version, shell activation script?
+- Can we run `idf.py build && idf.py flash` from CLI without interaction?
+- Which USB port maps to which ESP32-S3? (`/dev/ttyUSB0`, `/dev/ttyACM0`?)
+- Do we need udev rules for stable device naming?
+- How to capture serial monitor output programmatically (`idf.py monitor` or `minicom` or `picocom`)?
+- Timeout/exit strategy for monitor capture (run for N seconds, capture, kill)
+
+### 1.2 sigrok-cli Setup
+- Installation: `apt install sigrok-cli` or from source?
+- Driver for the USB logic analyzers (likely `fx2lafw` for cheap 24MHz analyzers)
+- Device identification: `sigrok-cli --scan` — what shows up?
+- Channel naming and mapping: which physical probe = which channel?
+- Sample rate selection: 24MHz max, but what's practical for our signals?
+- Output formats: CSV, VCD, binary? CSV is easiest for Claude Code to parse
+- Trigger configuration: can we trigger on rising/falling edges?
+- Duration-based capture vs sample-count-based capture
+- Can we run two analyzers simultaneously? (different USB buses?)
+
+### 1.3 USB Device Management
+- With 2 ESP32-S3s + 2 logic analyzers + USB camera = 5+ USB devices
+- Stable device identification (by serial number, USB path, or udev rules)
+- Script to enumerate and identify all connected devices
+- Potential USB bandwidth concerns with simultaneous use
+
+### 1.4 USB Camera
+- Can Claude Code capture and analyze images? (screenshot tool reads images)
+- `ffmpeg` or `fswebcam` for still capture from USB camera
+- Use cases: LED state verification, physical setup documentation
+- Resolution and lighting requirements
+- This is lower priority but potentially valuable for LED/visual verification
+
+---
+
+## 2. Instruction Files Architecture
+
+### 2.1 Files We Need to Create/Modify
+
+| File | Purpose | When Updated |
+|------|---------|--------------|
+| `CLAUDE.md` | Add hardware testing instructions, device paths, available setups | After each setup change |
+| `hardware/PRIORITIES.md` | Ranked uncertainty list (criticality × uncertainty) | Continuously by Claude Code |
+| `hardware/BREADBOARD_WISHLIST.md` | Desired physical setups with justification | Continuously by Claude Code |
+| `hardware/CURRENT_SETUP.md` | What is actually wired right now | After human makes changes |
+| `hardware/LEARNINGS.md` | Accumulated knowledge from hardware tests | After each test session |
+| `.claude/skills/flash/SKILL.md` | Skill: build + flash firmware to specific ESP32 | Once, refined over time |
+| `.claude/skills/capture/SKILL.md` | Skill: run logic analyzer capture | Once, refined over time |
+| `.claude/skills/hw-test/SKILL.md` | Skill: full test cycle (flash + capture + analyze) | Once, refined over time |
+| `.claude/skills/hw-loop/SKILL.md` | Skill: autonomous test loop | Once, refined over time |
+| `hardware/scripts/` | Shell scripts for device interaction | As needed |
+
+### 2.2 CLAUDE.md Additions Needed
+- Device path mapping (which USB = which device)
+- Available hardware inventory
+- Current breadboard setup description
+- How to flash, capture, analyze
+- Safety constraints (max current, no motors, etc.)
+- When to escalate to human vs. proceed autonomously
+
+### 2.3 Skill Files Design
+- `/flash` — Build and flash a specific firmware to a specific ESP32-S3
+- `/capture` — Run sigrok-cli with specific parameters, return parsed data
+- `/hw-test` — Orchestrate: flash test firmware → capture signals → analyze results
+- `/hw-loop` — Continuous loop: pick highest priority uncertainty → test it → update priorities
+
+### 2.4 Potential Agent Files
+- Should there be a dedicated hardware testing agent with specialized context?
+- Agent could have access to device scripts, priority files, learnings
+- Keeps hardware testing context separate from main development context
+
+---
+
+## 3. The Priority/Uncertainty Tracking System
+
+### 3.1 What Goes In the Priority List
+Each entry needs:
+- **ID**: Unique identifier for cross-referencing
+- **Description**: What we're uncertain about
+- **Category**: PWM timing, sensor reading, SPI communication, GPIO, etc.
+- **Criticality**: How bad is it if this is wrong? (1-5)
+- **Uncertainty**: How confident are we it works? (1-5, 5 = no idea)
+- **Priority Score**: Criticality × Uncertainty (auto-calculated)
+- **Testable With**: What physical setup would verify this?
+- **Status**: untested / partially-verified / verified / failed
+- **Evidence**: Links to test results, captures, analysis
+
+### 3.2 Initial Priority Items (To Be Populated)
+These are the kinds of things that belong here:
+- Do ESC PWM signals actually output at 50Hz with correct duty cycles?
+- Are GPIO pin assignments in config.h physically correct?
+- Does HC-SR04 trigger timing match our 10µs pulse width?
+- Does ultrasound echo capture work with real sensor latency?
+- Is 20MHz MCPWM timer resolution actually achievable?
+- Does LSM9DS1 respond to SPI commands on our chosen pins?
+- Is UART communication reliable at our chosen baud rate?
+- Do multiple MCPWM channels interfere with each other?
+- Does auto-calibration converge on real hardware?
+- Power stability under multiple simultaneous peripherals
+
+### 3.3 Format Discussion
+- Markdown table? YAML? JSON?
+- Markdown is human-readable but harder to parse programmatically
+- YAML/JSON is machine-parseable but less pleasant to read
+- Could use markdown with structured format that Claude Code can parse
+- Need to decide on format before building tooling around it
+
+---
+
+## 4. Breadboard Wishlist System
+
+### 4.1 What a Wishlist Entry Contains
+- **Setup ID**: Unique identifier
+- **Description**: What to wire and how
+- **Components Needed**: From available inventory
+- **Wiring Instructions**: Pin-by-pin connections
+- **Diagram**: ASCII art or description
+- **Verifies**: List of Priority IDs this setup can test
+- **Logic Analyzer Channels**: Which probes go where
+- **Estimated Setup Time**: For human to gauge effort
+- **Value Score**: Sum of priority scores of verifiable items
+
+### 4.2 Setup Design Principles
+- Maximize testable items per setup (minimize rewiring)
+- Logic analyzer probes should be on the most informative signals
+- Include test points (exposed wires) for easy probe attachment
+- Consider signal integrity (short wires, proper grounding)
+- Leave room for expansion without full rewiring
+
+### 4.3 Initial Setup Ideas
+**Setup A: PWM Verification**
+- ESP32-S3 #1 running ESC controller firmware
+- Logic analyzer on 4 ESC GPIO pins + trigger pin
+- Verifies: PWM frequency, duty cycle, timing accuracy
+- Simple, high value, tests core motor control
+
+**Setup B: Ultrasound Sensor**
+- ESP32-S3 #1 + one HC-SR04 sensor
+- Logic analyzer on trigger pin + echo pin
+- Verifies: Trigger pulse width, echo timing, distance calculation
+- Can use fixed-distance target for repeatable measurements
+
+**Setup C: SPI Gyroscope**
+- ESP32-S3 #1 + LSM9DS1
+- Logic analyzer on SPI lines (MOSI, MISO, SCK, CS)
+- Verifies: SPI protocol, register reads, data integrity
+
+**Setup D: Multi-component Integration**
+- Combines A + B + C
+- Verifies: No interference between MCPWM groups, timing stability
+
+---
+
+## 5. The Autonomous Testing Loop
+
+### 5.1 Loop Structure
+```
+while (priorities_exist):
+    1. Read PRIORITIES.md — find highest-priority testable item
+    2. Read CURRENT_SETUP.md — check if current setup can test it
+    3. If not testable with current setup:
+       a. Update BREADBOARD_WISHLIST.md with needed setup
+       b. Move to next priority that IS testable, or
+       c. Notify human that setup change needed
+    4. Write/select test firmware for this priority item
+    5. Build firmware (idf.py build)
+    6. Flash to ESP32-S3 (idf.py flash)
+    7. Configure logic analyzer capture
+    8. Run test (may involve serial commands to trigger behavior)
+    9. Capture logic analyzer data
+    10. Parse and analyze captured data
+    11. Compare against expected values
+    12. Update PRIORITIES.md with results
+    13. Update LEARNINGS.md with new insights
+    14. Decide: retest, move to next priority, or escalate
+```
+
+### 5.2 Test Firmware Strategy
+- Do we write dedicated test firmwares? Or use the main firmware with test modes?
+- Could have a `test_firmware/` directory with minimal programs that exercise one thing
+- Example: `test_pwm_output.cpp` — just outputs known PWM on all 4 channels
+- Example: `test_ultrasound_single.cpp` — triggers and captures one sensor
+- Example: `test_spi_whoami.cpp` — reads WHO_AM_I register from LSM9DS1
+- These are simpler than the full firmware, easier to reason about
+
+### 5.3 Signal Analysis
+- Claude Code needs to parse sigrok-cli CSV/VCD output
+- Measure: frequency, duty cycle, pulse width, timing between events
+- Compare against expected values from config.h
+- Tolerance thresholds: what's acceptable variation?
+- Statistical analysis: multiple captures for reliability
+
+### 5.4 Decision Making
+- When is a test "passed"? (within X% of expected)
+- When to retry? (transient failures vs systematic)
+- When to escalate to human? (unexpected results, physical setup issues)
+- How to handle contradictory results?
+
+---
+
+## 6. sigrok-cli Deep Dive
+
+### 6.1 Key Capabilities for Our Use Case
+- **Protocol decoding**: Can decode SPI, I2C, UART directly
+- **Edge counting**: Measure frequency from edge-to-edge timing
+- **Pulse width measurement**: Critical for PWM verification
+- **Multi-channel correlation**: See timing relationships between signals
+- **CSV export**: Machine-readable output for Claude Code analysis
+
+### 6.2 Example Commands We'll Need
+```bash
+# Basic capture: 8 channels, 1MHz sample rate, 1 second
+sigrok-cli -d fx2lafw -c samplerate=1M --samples 1000000 -O csv
+
+# Capture with trigger on channel D0 rising edge
+sigrok-cli -d fx2lafw -c samplerate=1M --triggers D0=r --samples 1000000 -O csv
+
+# Capture and decode UART
+sigrok-cli -d fx2lafw -c samplerate=1M --samples 1000000 \
+  -P uart:baudrate=115200:rx=D0
+
+# Capture and decode SPI
+sigrok-cli -d fx2lafw -c samplerate=8M --samples 8000000 \
+  -P spi:clk=D0:mosi=D1:miso=D2:cs=D3
+```
+
+### 6.3 Sample Rate Considerations
+- ESC PWM at 50Hz: even 10kHz sample rate is overkill (200 samples/cycle)
+- Ultrasound trigger: 10µs pulse needs ≥200kHz (2 samples minimum)
+- SPI at MHz speeds: needs full 24MHz or close to it
+- Higher sample rate = more data = longer analysis time
+- Choose sample rate per test, not globally
+
+### 6.4 Analysis Scripts
+- Parse CSV output: timestamp + channel states
+- Detect edges (transitions 0→1, 1→0)
+- Measure periods between edges
+- Calculate frequency and duty cycle
+- Could be Python scripts or even inline bash + awk
+- Or Claude Code could analyze raw CSV directly
+
+---
+
+## 7. Two-ESP32 Strategy
+
+### 7.1 Why Two ESP32-S3s?
+- **ESP32 #1**: Device Under Test (DUT) — runs the firmware being tested
+- **ESP32 #2**: Test Controller — could generate stimulus signals
+- Example: ESP32 #2 simulates HC-SR04 echo responses with known timing
+- Example: ESP32 #2 acts as UART peer for communication testing
+- Example: ESP32 #2 generates SPI responses pretending to be LSM9DS1
+
+### 7.2 ESP32-as-Signal-Generator
+- More precise timing than logic analyzer can provide
+- Can simulate sensor responses with known values
+- Allows testing without actual sensors connected
+- Creates a fully software-controlled test environment
+
+### 7.3 Discussion Points
+- Is this worth the complexity?
+- When is a real sensor better than a simulated one?
+- How to flash and coordinate two ESP32s simultaneously?
+- USB port management becomes more critical
+
+---
+
+## 8. Safety Considerations
+
+### 8.1 Electrical Safety
+- No actual motors connected (ESC outputs go to logic analyzer only)
+- Current limiting: logic analyzer inputs are high-impedance
+- Voltage levels: ESP32-S3 is 3.3V, HC-SR04 echo is 5V — NEED LEVEL SHIFTER?
+- Short circuit prevention: careful wiring, no loose wires
+- USB power limits: each ESP32 draws ~300mA from USB
+
+### 8.2 HC-SR04 Voltage Mismatch — CRITICAL
+- HC-SR04 operates at 5V
+- ESP32-S3 GPIO is 3.3V (NOT 5V tolerant)
+- Echo pin returns 5V signal — will damage ESP32 without protection
+- Solutions: voltage divider (2 resistors), level shifter, or 3.3V HC-SR04 variant
+- THIS NEEDS DISCUSSION BEFORE ANY ULTRASOUND TESTING
+
+### 8.3 Software Safety
+- Claude Code should never flash firmware that could damage hardware
+- All test firmwares should have watchdog timers
+- Serial output should confirm test state
+- Logic analyzer captures should be validated before analysis
+
+---
+
+## 9. Learnings & Instructions Accumulation
+
+### 9.1 Categories of Learnings
+1. **Device-specific**: USB paths, quirks, reset behavior
+2. **Timing**: Actual vs expected timing characteristics
+3. **Signal integrity**: Noise, ringing, cross-talk observations
+4. **Tooling**: sigrok-cli flags that work/don't work, firmware build gotchas
+5. **Testing patterns**: What test approaches yield best results
+6. **Failure modes**: How things fail, how to recognize and recover
+
+### 9.2 How Learnings Feed Back
+- Learnings update CLAUDE.md (permanent project knowledge)
+- Learnings refine skill files (better procedures)
+- Learnings update priority scores (more/less uncertain after testing)
+- Learnings inform breadboard wishlist (better setup designs)
+
+### 9.3 Initial Learnings/Instructions to Add (Prioritized)
+
+**High Priority — Add Before First Hardware Test:**
+1. Device path mapping and identification procedure
+2. sigrok-cli exact command syntax for our analyzers
+3. Flash procedure with exact commands and expected output
+4. Serial monitor capture procedure
+5. Safety constraints (voltage levels, current limits)
+
+**Medium Priority — Add After First Successful Test:**
+6. Signal analysis procedures (how to interpret captures)
+7. Tolerance thresholds for pass/fail decisions
+8. Test firmware templates and patterns
+9. Error recovery procedures (reset ESP32, reconnect USB)
+
+**Lower Priority — Add As System Matures:**
+10. Multi-component test coordination procedures
+11. Statistical analysis thresholds (how many samples needed)
+12. Performance benchmarking procedures
+13. Regression test library management
+
+---
+
+## 10. Concrete Next Steps — Discussion Sequence
+
+These are the topics we should discuss in order, each building on the previous:
+
+### Phase 0: Environment Discovery
+- [ ] What OS is the development computer running?
+- [ ] Is ESP-IDF already installed? Version?
+- [ ] Are the ESP32-S3s already recognized by the OS?
+- [ ] Can we run `sigrok-cli --scan` and see the logic analyzers?
+- [ ] What text editor / IDE is being used alongside Claude Code?
+
+### Phase 1: Basic Connectivity (Get One Signal)
+- [ ] Identify USB devices (`lsusb`, `ls /dev/ttyUSB*`)
+- [ ] Install sigrok-cli if needed
+- [ ] Connect one logic analyzer, verify `sigrok-cli --scan`
+- [ ] Connect one ESP32-S3, verify flash works
+- [ ] Wire ONE GPIO pin to ONE logic analyzer channel
+- [ ] Flash simple GPIO toggle firmware
+- [ ] Capture and verify we see the toggling signal
+- [ ] **This is the "hello world" of the entire system**
+
+### Phase 2: PWM Verification
+- [ ] Flash ESC controller firmware (or PWM test firmware)
+- [ ] Capture PWM output on logic analyzer
+- [ ] Verify frequency (50Hz) and duty cycle
+- [ ] Test multiple throttle values
+- [ ] Write analysis script
+
+### Phase 3: Ultrasound Testing
+- [ ] Discuss HC-SR04 voltage level issue (5V vs 3.3V)
+- [ ] Design voltage divider circuit
+- [ ] Wire HC-SR04 + voltage divider
+- [ ] Logic analyzer on trigger + echo pins
+- [ ] Flash ultrasound test firmware
+- [ ] Capture and verify trigger pulse width (10µs)
+- [ ] Verify echo capture timing
+
+### Phase 4: SPI / Gyroscope
+- [ ] Wire LSM9DS1 to ESP32-S3 (SPI)
+- [ ] Logic analyzer on SPI bus
+- [ ] Flash WHO_AM_I register read firmware
+- [ ] Capture and decode SPI transaction
+- [ ] Verify register value matches datasheet
+
+### Phase 5: Full Autonomous Loop
+- [ ] All instruction files written and validated
+- [ ] All skill files tested and working
+- [ ] Priority system populated with real items
+- [ ] Current setup documented
+- [ ] Claude Code can run full test cycle without human intervention
+- [ ] Escalation paths tested
+
+---
+
+## 11. Open Questions for Discussion
+
+### Technical
+1. Do we write test firmwares in a separate directory or as build targets in the main project?
+2. Should logic analyzer captures be committed to git or stored ephemerally?
+3. How do we handle ESP32 resets between tests (software reset via serial, or hardware)?
+4. What sample rate is actually reliable on these logic analyzers at 8 channels?
+5. Can sigrok-cli protocol decoders output machine-parseable format?
+
+### Process
+6. How much autonomy should Claude Code have? (flash without asking? Only analyze?)
+7. Should there be a "dry run" mode that plans but doesn't execute?
+8. How to handle long-running captures (>10 seconds)?
+9. Should we maintain a test result history/database?
+10. How to coordinate when human is making physical changes?
+
+### Architecture
+11. Should hardware test infrastructure live in this repo or a separate one?
+12. How to keep hardware test code from cluttering the main firmware codebase?
+13. Should there be a `hardware/` top-level directory for all of this?
+14. How to version-control breadboard setups? (photos? ASCII art? both?)
+
+---
+
+## 12. Risk Assessment
+
+| Risk | Impact | Likelihood | Mitigation |
+|------|--------|------------|------------|
+| 5V HC-SR04 echo damages ESP32 GPIO | High | High (if unwired) | Voltage divider mandatory |
+| Wrong USB device flashed/captured | Medium | Medium | Stable device naming via udev |
+| Logic analyzer sample rate too low | Low | Low | Choose per-test, verify first |
+| sigrok-cli incompatible with analyzer | High | Low | Test in Phase 1 |
+| ESP32 enters bad state, needs manual reset | Medium | Medium | Watchdog timer in all firmware |
+| USB bandwidth issues with 5 devices | Medium | Low | Separate USB buses if possible |
+| Claude Code misinterprets signal data | Medium | Medium | Cross-validate with known signals |
+| Test firmware has bugs masking real issues | High | Medium | Keep test FW minimal and reviewed |
+
+---
+
+*This document should be discussed topic-by-topic. Each resolved discussion
+should result in concrete files, scripts, or instructions being created.
+The goal is to minimize the number of discussion rounds needed before
+Claude Code can run its first autonomous hardware test.*
