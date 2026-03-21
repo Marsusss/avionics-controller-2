@@ -3,8 +3,11 @@
 ## Vision
 
 Enable Claude Code to autonomously test ESP32-S3 firmware against real hardware,
-using logic analyzers as its "eyes" and serial ports as its "hands". The human
-sets up breadboards once; Claude Code loops: flash, capture, analyze, learn.
+using logic analyzers as its "eyes" and serial ports as its "hands". Physical
+setup changes are costly (human time, rare availability), so Claude Code must
+maximize what it can test on the current setup. When a setup change would unlock
+significant value, Claude Code ranks and suggests it — but the default mode is
+to creatively test everything possible with what's already wired.
 
 ---
 
@@ -132,7 +135,10 @@ These are the kinds of things that belong here:
 - **Value Score**: Sum of priority scores of verifiable items
 
 ### 4.2 Setup Design Principles
+- **Setup changes are expensive** — human time is the scarcest resource
 - Maximize testable items per setup (minimize rewiring)
+- Claude Code's default: test everything possible with current setup first
+- Only suggest a new setup when the value score justifies the human cost
 - Logic analyzer probes should be on the most informative signals
 - Include test points (exposed wires) for easy probe attachment
 - Consider signal integrity (short wires, proper grounding)
@@ -171,8 +177,9 @@ while (priorities_exist):
     2. Read CURRENT_SETUP.md — check if current setup can test it
     3. If not testable with current setup:
        a. Update BREADBOARD_WISHLIST.md with needed setup
-       b. Move to next priority that IS testable, or
-       c. Notify human that setup change needed
+       b. Think creatively — can a partial test still reduce uncertainty?
+       c. Move to next priority that IS testable
+       d. Only as last resort: suggest setup change (with value justification)
     4. Write/select test firmware for this priority item
     5. Build firmware (idf.py build)
     6. Flash to ESP32-S3 (idf.py flash)
