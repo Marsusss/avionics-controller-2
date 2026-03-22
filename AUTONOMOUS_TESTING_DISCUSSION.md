@@ -16,21 +16,26 @@ to creatively test everything possible with what's already wired.
 ### 1.1 ESP-IDF CLI Toolchain
 - **Owner: Human** — ESP-IDF installation, USB port mapping, udev rules
 - Can we run `idf.py build && idf.py flash` from CLI without interaction?
-- Serial monitor: `idf.py monitor` is the default
-  - **Question**: Would `minicom` or `picocom` offer advantages? (e.g., easier to script timeout/kill, cleaner raw output, no IDF dependency for capture-only)
-  - `idf.py monitor` adds ESP-IDF crash decoding, but we may not need that for test output
-- **Experiment timeout**: Need a max capture duration (e.g., a few minutes) to prevent Claude Code from getting stuck on a hung test. Most tests complete fast — 16 ultrasound cycles, 50 ESC cycles, or 1000 gyro readings all fit in ~1 second
+- **Serial monitor**: `idf.py monitor` vs `minicom` vs `picocom` — comparison:
+
+  | Tool | Setup | Token bloat | Debug info | Docs/community | Scriptability |
+  |------|-------|-------------|------------|----------------|---------------|
+  | `idf.py monitor` | Zero (bundled with ESP-IDF) | Higher — adds color codes, timestamps, header | ESP-IDF crash decoder (backtraces → source lines) | Excellent (official ESP-IDF docs) | Moderate — needs `idf.py` env, harder to timeout/kill cleanly |
+  | `minicom` | `apt install minicom`, configure baud/port | Low — raw serial | None | Good (decades of use, many guides) | Moderate — config file or flags, capture-to-file built in |
+  | `picocom` | `apt install picocom`, just flags | Lowest — minimal, raw | None | Decent (simpler tool, less docs) | Best — no config file, easy to pipe, clean kill with timeout |
+
+  **Recommendation**: Start with `idf.py monitor` (zero setup, crash decoding useful during development). Switch to `picocom` for automated test capture if token bloat or scripting becomes a pain — it's a one-line change.
+
+- **Experiment timeout**: Hard max of a few minutes to prevent stuck tests. Additionally, Claude Code should estimate expected experiment duration during design and set a tighter per-experiment timeout. If a test runs unexpectedly long, it can restructure (fewer samples, simpler scenario) rather than just waiting for the hard limit
 
 ### 1.2 sigrok-cli Setup
 - Installation: from package manager (`apt install sigrok-cli`)
-- Driver for the USB logic analyzers (likely `fx2lafw` for cheap 24MHz analyzers)
-- Device identification: `sigrok-cli --scan` — what shows up?
+- **Owner: Human** — Driver identification (`fx2lafw` likely), device scanning (`sigrok-cli --scan`), simultaneous analyzer investigation
 - Channel naming and mapping: which physical probe = which channel?
-- Sample rate selection: 24MHz max, but what's practical for our signals?
-- Output formats: CSV, VCD, binary? CSV is easiest for Claude Code to parse
-- Trigger configuration: can we trigger on rising/falling edges?
-- Duration-based capture vs sample-count-based capture
-- Can we run two analyzers simultaneously? (different USB buses?)
+- **Sample rate**: Default 100kHz (safe for PWM/ultrasound). Per-experiment override when needed (e.g., SPI needs MHz range). Min ESC pulse is 1ms → 10kHz would suffice, but 100kHz gives good precision headroom
+- **Output format**: CSV — simple to parse, good enough for our volumes. Switch only if it becomes an issue
+- **Trigger configuration**: Refers to sigrok-cli's hardware trigger capability (e.g., start capture on rising edge of a channel). Useful to avoid capturing dead time before the signal of interest. Per-experiment decision
+- **Capture mode**: Sample-count-based (e.g., `--samples 100000`) with a hard timeout. Statistically cleaner than duration-based — we know exactly how many samples we get. Claude Code calculates sample count from desired measurement cycles × samples-per-cycle
 
 ### 1.3 USB Device Management
 - With 2 ESP32-S3s + 2 logic analyzers + USB camera = 5+ USB devices
