@@ -14,15 +14,15 @@ to creatively test everything possible with what's already wired.
 ## 1. Infrastructure & Tooling Setup
 
 ### 1.1 ESP-IDF CLI Toolchain
-- How is ESP-IDF installed? Path, version, shell activation script?
+- **Owner: Human** — ESP-IDF installation, USB port mapping, udev rules
 - Can we run `idf.py build && idf.py flash` from CLI without interaction?
-- Which USB port maps to which ESP32-S3? (`/dev/ttyUSB0`, `/dev/ttyACM0`?)
-- Do we need udev rules for stable device naming?
-- How to capture serial monitor output programmatically (`idf.py monitor` or `minicom` or `picocom`)?
-- Timeout/exit strategy for monitor capture (run for N seconds, capture, kill)
+- Serial monitor: `idf.py monitor` is the default
+  - **Question**: Would `minicom` or `picocom` offer advantages? (e.g., easier to script timeout/kill, cleaner raw output, no IDF dependency for capture-only)
+  - `idf.py monitor` adds ESP-IDF crash decoding, but we may not need that for test output
+- **Experiment timeout**: Need a max capture duration (e.g., a few minutes) to prevent Claude Code from getting stuck on a hung test. Most tests complete fast — 16 ultrasound cycles, 50 ESC cycles, or 1000 gyro readings all fit in ~1 second
 
 ### 1.2 sigrok-cli Setup
-- Installation: `apt install sigrok-cli` or from source?
+- Installation: from package manager (`apt install sigrok-cli`)
 - Driver for the USB logic analyzers (likely `fx2lafw` for cheap 24MHz analyzers)
 - Device identification: `sigrok-cli --scan` — what shows up?
 - Channel naming and mapping: which physical probe = which channel?
