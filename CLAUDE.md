@@ -143,9 +143,12 @@ GitHub Actions (Ubuntu 24.04) runs on every push/PR:
 
 ## PR Review
 
-Read PR comments: `scripts/pr-comments.sh <PR_NUMBER>` (inline + conversation comments, no auth needed).
+Read PR comments: `scripts/pr-comments.sh <PR_NUMBER>` (shows only new/unhandled comments).
+- Show all (including handled): `scripts/pr-comments.sh <PR_NUMBER> all`
 - List changed files: `scripts/pr-comments.sh <PR_NUMBER> files`
 - Read one comment: `scripts/pr-comments.sh <PR_NUMBER> <COMMENT_ID>`
+- Mark as handled: `scripts/pr-comments.sh <PR_NUMBER> ack <ID> [<ID>...]`
+- Auth: uses `gh api` if available, else `GITHUB_TOKEN`, else unauthenticated (60 req/hr — will hit rate limits)
 
 ## Short-Term Plan
 
