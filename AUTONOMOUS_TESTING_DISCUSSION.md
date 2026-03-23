@@ -443,6 +443,97 @@ These are the topics we should discuss in order, each building on the previous:
 
 ---
 
+## 13. Autonomous Tooling Infrastructure
+
+### 13.1 Problem
+
+Long autonomous sessions surface recurring problems — USB reconnection quirks, flash timing issues, sigrok edge cases, serial monitor hangs. Each time Claude Code solves one, the fix lives only in that session's context. Next session, same problem, same debugging. This is especially costly in hardware testing where a single retry loop can burn minutes of wall-clock time.
+
+### 13.2 Two-Folder Script Architecture
+
+Split scripts into two directories with a clear ownership boundary:
+
+```
+scripts/
+├── base/              # Human-maintained. Claude NEVER edits.
+│   ├── build_and_flash.sh
+│   ├── monitor.sh
+│   └── ...
+├── claude/            # Claude-maintained. Created, improved, deleted freely.
+│   ├── known_issues.md
+│   └── (scripts appear organically as problems recur)
+└── README.md          # Explains the split and rules
+```
+
+**Rules:**
+- `scripts/base/` is read-only for Claude. These are the known-good fallbacks. Human reviews and promotes scripts from `claude/` → `base/` when they've proven stable.
+- `scripts/claude/` is Claude's workspace. When a problem is solved and might recur, Claude writes a script here. No permission needed, no review gate.
+- When both folders have a script for the same task, Claude prefers `scripts/claude/` but falls back to `scripts/base/` if the improved version fails.
+
+**Why this works:**
+- Safety net: worst case, `base/` always works
+- Zero-friction learning: Claude can write scripts without a review cycle blocking progress
+- Gradual promotion: battle-tested `claude/` scripts get promoted to `base/` during human check-ins
+- Clean separation: human can `ls scripts/claude/` to see what Claude has been dealing with
+
+### 13.3 Known Issues Log
+
+A structured file at `scripts/claude/known_issues.md` where Claude logs problems and their solutions. Format needs to stay parseable but compact — the log is context that future sessions read at startup, so it can't grow unboundedly.
+
+**Entry structure:**
+```markdown
+### [SHORT-ID] One-line description
+- **Symptom**: What went wrong
+- **Cause**: Why it happened
+- **Fix**: What resolved it
+- **Script**: `scripts/claude/fix_xyz.sh` (if one was written)
+- **Occurrences**: 1
+```
+
+**Lifecycle rules (to prevent explosion — details TBD):**
+- New problems get logged with `Occurrences: 1`
+- If a problem recurs, increment the count
+- When `Occurrences` hits a threshold (2? 3?), Claude should encode the fix into a reusable script if one doesn't already exist
+- Periodically, entries that haven't recurred in N sessions and have no script get archived or pruned
+- Human can mark entries as `resolved-permanently` (e.g., after a hardware fix) to remove them from active context
+
+The exact lifecycle rules — thresholds, archive criteria, format — need further discussion to find the right balance between completeness and context-window cost. The goal is: small enough to read every session, detailed enough to avoid re-debugging.
+
+### 13.4 Future Option: Auto-Dispatch Agent
+
+Not implementing now, but the architecture supports it later. If the known issues log shows clear patterns (same category of problem recurring, multiple entries with scripts), a dedicated agent could:
+1. Read and categorize the log
+2. Identify clusters of related issues
+3. Merge individual fix scripts into robust composite scripts
+4. Test the composite scripts
+5. Propose promotion to `scripts/base/`
+
+This only makes sense once the log has enough volume to show patterns — premature before we've run several hardware testing sessions. The two-folder split and the log are the prerequisites; the agent is an optimization on top.
+
+### 13.5 CLAUDE.md Additions
+
+Add to the Development Environment or a new Scripting section in CLAUDE.md:
+```
+## Scripts
+
+- `scripts/base/` — Human-maintained scripts. DO NOT modify.
+- `scripts/claude/` — Your workspace. Write, improve, or delete scripts freely.
+- When solving a recurring problem, check `scripts/claude/known_issues.md` first.
+- If a fix isn't there, add it. If it recurs, write a script.
+- Prefer your scripts over base when available. Fall back to base if yours fail.
+```
+
+### 13.6 Open Questions
+
+- [ ] What's the right threshold for "encode into a script"? 2 occurrences? 3?
+- [ ] How do we define "session" for occurrence counting? (per Claude Code invocation? per day?)
+- [ ] Should the known issues log have a max size / max entries cap?
+- [ ] Archive format: separate file (`known_issues_archive.md`)? Or just delete stale entries?
+- [ ] Should `scripts/claude/` be `.gitignore`d or committed? (Committing preserves learnings across machines; ignoring keeps the repo clean)
+- [ ] How should scripts/claude/ interact with the skill files from Section 2.3? (Skills are the *what to do*, scripts are the *how to do it* — skills could call scripts)
+
+---
+
 *This document should be discussed topic-by-topic. Each resolved discussion
 should result in concrete files, scripts, or instructions being created.
 The goal is to minimize the number of discussion rounds needed before
