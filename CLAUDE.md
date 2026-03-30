@@ -1,5 +1,9 @@
 # ESP32-S3 Drone Avionics Controller
 
+## Collaboration Notes
+
+The user doesn't always have a complete overview of this document. If the user adds redundant comments, references topics already covered, or asks to add something that already exists here — be helpful and point it out. Suggest what to do instead if you think something else would be better.
+
 ## Purpose
 
 This project implements an ESP-IDF application for a dual-core ESP32-S3 microcontroller serving as an avionics controller for an autonomous quadcopter drone.
@@ -133,6 +137,15 @@ The ESP32-S3 communicates with the main processor via UART. Protocol details to 
 - **clang-tidy**: Static analysis for bugs and modernization. Config in `.clang-tidy`. Run manually: `./check_tidy.sh`
 - **EditorConfig**: `.editorconfig` provides consistent indentation/line endings across editors.
 - **Pre-commit hook**: Install once with `git config core.hooksPath .githooks` — auto-formats all staged C++ files before each commit.
+
+## Scripts
+
+- `scripts/base/` — Human-maintained scripts. DO NOT modify.
+- `scripts/claude/` — Your workspace. Write, improve, or delete scripts freely.
+- `scripts/claude/known_issues.md` — Structured log of hardware/tooling problems and solutions. Read this when starting hardware work. Add entries when you solve new problems.
+- When solving a recurring problem, check `scripts/claude/known_issues.md` first.
+- If a fix isn't there, add it. If it recurs, write a script.
+- Prefer your scripts over base when available. Fall back to base if yours fail.
 
 ## CI/CD Pipeline
 

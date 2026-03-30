@@ -38,17 +38,13 @@ to creatively test everything possible with what's already wired.
 - **Capture mode**: Sample-count-based (e.g., `--samples 100000`) with a hard timeout. Statistically cleaner than duration-based — we know exactly how many samples we get. Claude Code calculates sample count from desired measurement cycles × samples-per-cycle
 
 ### 1.3 USB Device Management
-- With 2 ESP32-S3s + 2 logic analyzers + USB camera = 5+ USB devices
+- With 2 ESP32-S3s + 2 logic analyzers = 4+ USB devices
 - Stable device identification (by serial number, USB path, or udev rules)
 - Script to enumerate and identify all connected devices
 - Potential USB bandwidth concerns with simultaneous use
 
 ### 1.4 USB Camera
-- Can Claude Code capture and analyze images? (screenshot tool reads images)
-- `ffmpeg` or `fswebcam` for still capture from USB camera
-- Use cases: LED state verification, physical setup documentation
-- Resolution and lighting requirements
-- This is lower priority but potentially valuable for LED/visual verification
+- **Decision: Not including in initial setup.** The logic analyzer + serial monitor combination covers all signal verification needs. LED state can be inferred from GPIO captures. Adding a camera introduces USB bandwidth contention (already at 4+ devices), driver complexity, and image analysis overhead for marginal benefit. Can revisit if a concrete use case arises that signals alone can't cover.
 
 ---
 
