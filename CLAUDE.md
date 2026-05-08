@@ -147,6 +147,15 @@ The ESP32-S3 communicates with the main processor via UART. Protocol details to 
 - If a fix isn't there, add it. If it recurs, write a script.
 - Prefer your scripts over base when available. Fall back to base if yours fail.
 
+## Hardware Testing
+
+Before any hardware work, read these two files:
+- `scripts/claude/known_issues.md` — what broke before and how to fix it
+- `hardware/LEARNINGS.md` — what we've measured and observed about the physical system
+
+Reference documentation:
+- `hardware/sigrok.md` — sigrok-cli usage notes for our logic analyzers
+
 ## CI/CD Pipeline
 
 GitHub Actions (Ubuntu 24.04) runs on every push/PR:

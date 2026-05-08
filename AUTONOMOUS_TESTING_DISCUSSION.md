@@ -307,21 +307,58 @@ sigrok-cli -d fx2lafw -c samplerate=8M --samples 8000000 \
 
 ---
 
-## 9. Learnings & Instructions Accumulation
+## 9. Learnings & Knowledge Accumulation
 
-### 9.1 Categories of Learnings
-1. **Device-specific**: USB paths, quirks, reset behavior
-2. **Timing**: Actual vs expected timing characteristics
-3. **Signal integrity**: Noise, ringing, cross-talk observations
-4. **Tooling**: sigrok-cli flags that work/don't work, firmware build gotchas
-5. **Testing patterns**: What test approaches yield best results
-6. **Failure modes**: How things fail, how to recognize and recover
+### 9.1 Two Distinct Knowledge Files
 
-### 9.2 How Learnings Feed Back
-- Learnings update CLAUDE.md (permanent project knowledge)
-- Learnings refine skill files (better procedures)
-- Learnings update priority scores (more/less uncertain after testing)
-- Learnings inform breadboard wishlist (better setup designs)
+Hardware testing generates two fundamentally different kinds of knowledge. They have different purposes, different growth patterns, and different consumers within a session. We keep them in separate files.
+
+#### `hardware/LEARNINGS.md` — System knowledge (constructive)
+
+Factual observations about the physical system. Measurements, characteristics, behaviors discovered through testing. This file only grows — verified measurements don't become irrelevant.
+
+**Read when**: planning an experiment, choosing expected values, setting tolerances.
+
+**Example entries:**
+- "ESC PWM measured at 49.97Hz (expected 50Hz) — within 0.06%, acceptable"
+- "HC-SR04 trigger-to-echo minimum latency is 450µs, not the 400µs assumed in config"
+- "MCPWM channels 0-3 show 2µs cross-channel jitter when all active simultaneously"
+- "LSM9DS1 WHO_AM_I register returns 0x68 as expected, SPI working at 4MHz"
+- "GPIO 12 has weak pullup — signal doesn't go fully low without external pulldown"
+
+**Categories:**
+1. Timing: actual vs expected characteristics
+2. Signal integrity: noise, ringing, cross-talk
+3. Device-specific: pin behaviors, power draw, quirks
+4. Calibration: measured values that feed back into config.h
+
+#### `scripts/claude/known_issues.md` — Process failures (defensive)
+
+Problems that broke a workflow and their fixes. Things Claude hit, debugged, and resolved. Should shrink over time as problems get encoded into scripts or permanently fixed.
+
+**Read when**: something breaks, before retrying a failed operation.
+
+**Example entries:**
+- "ESP32 not responding after flash" → USB port reset needed → `scripts/claude/reset_usb.sh`
+- "sigrok capture returns 0 bytes" → wrong device when two analyzers connected → specify serial number
+- "idf.py monitor hangs on exit" → needs Ctrl+] which Claude can't send → use `timeout` wrapper
+
+#### Why separate, not merged
+
+- **Different consumers**: LEARNINGS informs experiment planning; known_issues is a troubleshooting index
+- **Different lifecycles**: LEARNINGS only grows; known_issues should shrink as fixes become scripts
+- **Different locations**: LEARNINGS lives with hardware state (`hardware/`); known_issues lives with the scripts it references (`scripts/claude/`)
+- **Merged = noisy**: "USB reset needed" next to "PWM is 49.97Hz" doesn't help anyone
+
+**CLAUDE.md and skills must ensure both are read at the right time.** CLAUDE.md should instruct: "Before hardware work, read `scripts/claude/known_issues.md` and `hardware/LEARNINGS.md`." Skills that involve hardware should include these reads in their preamble.
+
+### 9.2 How Knowledge Feeds Back
+- LEARNINGS updates priority scores (more/less uncertain after testing)
+- LEARNINGS informs tolerance thresholds and expected values
+- LEARNINGS feeds back into config.h when measured values differ from assumptions
+- known_issues drives script creation in `scripts/claude/`
+- Both inform breadboard wishlist (better setup designs)
+- Stable knowledge gets promoted to CLAUDE.md (permanent project context)
 
 ### 9.3 Initial Learnings/Instructions to Add (Prioritized)
 
