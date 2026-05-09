@@ -21,7 +21,7 @@ static_assert(NUM_ESCS <= 8, "Maximum 8 ESCs supported (M1-M8)");
 constexpr uint8_t ESC_MCPWM_GROUP = MCPWM_GROUP_0;
 
 // ESC GPIO Pin Assignments
-constexpr std::array<uint8_t, NUM_ESCS> ESC_GPIO_PINS = {1, 2, 3, 4}; // GPIO pins for each motor
+constexpr std::array<uint8_t, NUM_ESCS> ESC_GPIO_PINS = {1, 2, 6, 7}; // GPIO pins for each motor
 
 // ESC Timing Parameters
 constexpr uint16_t ESC_THROTTLE_MIN_US = 1000; // 0% throttle pulse width (1ms)

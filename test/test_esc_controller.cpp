@@ -25,8 +25,8 @@ TEST(testESCControllerInit) {
     // Verify all 4 outputs configured with correct pins and initial pulse width
     ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 1)");
     ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 2)");
-    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 3)");
-    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 4)");
+    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 6)");
+    ASSERT_CONTAINS(event.input_json, R"("gpio_pin": 7)");
     ASSERT_CONTAINS(event.input_json, R"("pulse_width_ticks": 20000)"); // 0% throttle = 1ms = 20000 ticks
 }
 
