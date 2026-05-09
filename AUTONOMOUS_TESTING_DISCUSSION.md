@@ -79,10 +79,10 @@ to creatively test everything possible with what's already wired.
 - `/hw-test` — Orchestrate: flash test firmware → capture signals → analyze results
 - `/hw-loop` — Continuous loop: pick highest priority uncertainty → test it → update priorities
 
+**Status: Deferred.** These are suggestions, not settled designs. Build the manual workflow first (Phase 1-2), then extract skills from what actually works.
+
 ### 2.4 Potential Agent Files
-- Should there be a dedicated hardware testing agent with specialized context?
-- Agent could have access to device scripts, priority files, learnings
-- Keeps hardware testing context separate from main development context
+- **Status: YAGNI.** A dedicated hardware testing agent could keep context separate, but adds complexity we don't need yet. Revisit only if hardware testing context demonstrably crowds out firmware development context.
 
 ---
 
