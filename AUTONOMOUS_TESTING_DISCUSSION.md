@@ -95,30 +95,75 @@ Each entry needs:
 - **Category**: PWM timing, sensor reading, SPI communication, GPIO, etc.
 - **Criticality**: How bad is it if this is wrong? (1-5)
 - **Uncertainty**: How confident are we it works? (1-5, 5 = no idea)
-- **Priority Score**: Criticality × Uncertainty (auto-calculated)
+- **Priority Score**: Criticality × Uncertainty (filled in manually)
 - **Testable With**: What physical setup would verify this?
 - **Status**: untested / partially-verified / verified / failed
 - **Evidence**: Links to test results, captures, analysis
 
-### 3.2 Initial Priority Items (To Be Populated)
-These are the kinds of things that belong here:
-- Do ESC PWM signals actually output at 50Hz with correct duty cycles?
-- Are GPIO pin assignments in config.h physically correct?
-- Does HC-SR04 trigger timing match our 10µs pulse width?
-- Does ultrasound echo capture work with real sensor latency?
-- Is 20MHz MCPWM timer resolution actually achievable?
-- Does LSM9DS1 respond to SPI commands on our chosen pins?
-- Is UART communication reliable at our chosen baud rate?
-- Do multiple MCPWM channels interfere with each other?
-- Does auto-calibration converge on real hardware?
-- Power stability under multiple simultaneous peripherals
+### 3.2 Priority Table
 
-### 3.3 Format Discussion
-- Markdown table? YAML? JSON?
-- Markdown is human-readable but harder to parse programmatically
-- YAML/JSON is machine-parseable but less pleasant to read
-- Could use markdown with structured format that Claude Code can parse
-- Need to decide on format before building tooling around it
+#### Motor Control (ESC)
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| ESC-001 | MCPWM timer actually runs at 20MHz | 5 | 4 | 20 | untested | All PWM timing derived from this. If wrong, ESC frequency and duty cycles all wrong. Measure with logic analyzer |
+| ESC-002 | ESCs accept 1000-2000µs pulse range | 5 | 4 | 20 | untested | Standard RC protocol, but our specific ESCs not verified. Some use 1100-1900µs or need init sequences |
+| ESC-003 | GPIO 3 is strapping pin — safe for ESC? | 5 | 3 | 15 | untested | GPIO 3 controls boot mode. If ESC pulls it during boot, ESP32 may enter wrong mode. May need to reassign |
+| ESC-004 | 50Hz PWM output on all 4 channels simultaneously | 4 | 3 | 12 | untested | Single timer drives 4 comparators. Should work per MCPWM design, but untested |
+| ESC-005 | ESC throttle resolution — minimum detectable step | 2 | 3 | 6 | untested | We offer 0.005% resolution (20000 steps). ESCs likely only distinguish ~1%. Not critical, just overprovisioned |
+
+#### Ultrasound Sensors (HC-SR04)
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| US-001 | HC-SR04 echo is 5V — needs voltage divider | 5 | 2 | 10 | untested | ESP32-S3 GPIOs are NOT 5V tolerant. 5V echo will damage the chip. Must add voltage divider before connecting |
+| US-002 | Trigger pulse width is exactly 10µs | 4 | 3 | 12 | untested | HC-SR04 datasheet says 10µs. Our MCPWM generates this. Verify actual pulse width with logic analyzer |
+| US-003 | Capture timer prescale achieves 16MHz | 4 | 3 | 12 | untested | Divides 80MHz APB by 5. Compile-time assert checks divisibility, but actual frequency not measured |
+| US-004 | Trigger-to-capture synchronization works | 5 | 4 | 20 | untested | Capture timer syncs to trigger timer EMPTY event. If sync fails, all distance measurements are wrong |
+| US-005 | Auto-calibration converges on real sensors | 4 | 4 | 16 | untested | 10 samples, 10% variance threshold. Untested on real hardware — threshold might be too tight or too loose |
+| US-006 | Speed of sound 343 m/s is adequate | 3 | 3 | 9 | untested | Fixed at 20°C. At 30°C it's 356 m/s (3.8% error). At 2m altitude that's 76mm error. Acceptable for emergency landing? |
+| US-007 | 32ms measurement period is fast enough | 3 | 2 | 6 | untested | ~31Hz update rate. For emergency landing this should be fine. For aggressive flight maneuvers, might not be |
+| US-008 | No noise filtering — raw readings usable? | 3 | 4 | 12 | untested | HC-SR04 can have bad readings from reflections or electrical noise. No moving average or outlier rejection |
+
+#### GPIO & Pin Configuration
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| GPIO-001 | All ESC pins (1,2,3,4) support MCPWM output | 4 | 3 | 12 | untested | Need to verify against ESP32-S3 datasheet. GPIO 1-4 should be general purpose, but module variant matters |
+| GPIO-002 | Echo pins (9,10,11,12) support MCPWM capture | 4 | 3 | 12 | untested | Same concern. Must support MCPWM capture input function |
+| GPIO-003 | No pin conflicts with SPI flash/PSRAM | 5 | 2 | 10 | untested | GPIO 26-32 reserved for flash; 33-37 for octal flash/PSRAM. Our pins (1-5, 9-12, 48) avoid these |
+| GPIO-004 | LED on GPIO 48 works on our board variant | 1 | 2 | 2 | untested | Low priority — just a status indicator. GPIO 48 is addressable RGB on some S3 boards |
+
+#### MCPWM Resource Allocation
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| MCPWM-001 | Group 0 supports 2 timers + capture simultaneously | 5 | 3 | 15 | untested | ESC timer 0 + ultrasound timer 1 + capture timer in same group. ESP32-S3 has 3 timers per group, should fit |
+| MCPWM-002 | No cross-channel jitter between ESC outputs | 3 | 4 | 12 | untested | All 4 ESCs share one timer but have separate comparators. Small jitter expected but acceptable. Measure it |
+
+#### Gyroscope (LSM9DS1) — Not Yet Implemented
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| GYRO-001 | LSM9DS1 responds on SPI at our chosen pins | 5 | 5 | 25 | untested | Pins not yet assigned. WHO_AM_I register read is the first test |
+| GYRO-002 | SPI clock speed achievable and stable | 4 | 5 | 20 | untested | LSM9DS1 supports up to 10MHz SPI. Need to choose speed and verify |
+| GYRO-003 | Gyroscope data rate sufficient for stabilization | 4 | 4 | 16 | untested | LSM9DS1 supports up to 952Hz ODR. Need to determine minimum for flight stability |
+
+#### GPS — Not Yet Implemented
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| GPS-001 | GPS module communicates via UART at chosen baud | 3 | 5 | 15 | untested | Module and baud rate not yet chosen |
+
+#### System-Level
+
+| ID | Description | Crit | Uncert | Score | Status | Notes |
+|----|-------------|:----:|:------:|:-----:|--------|-------|
+| SYS-001 | Power stability with multiple peripherals active | 4 | 4 | 16 | untested | ESC PWM + ultrasound + SPI gyroscope all running. USB power may sag |
+| SYS-002 | Integer overflow in distance calculation safe | 3 | 1 | 3 | untested | Max HC-SR04 echo ~11500µs × 343 = 3.9M — well within uint32. Safe but undocumented |
+
+### 3.3 Format
+**Decision: Markdown table.** Human-readable, Claude can parse it, no tooling needed. Priority score filled in manually (criticality × uncertainty).
 
 ---
 
