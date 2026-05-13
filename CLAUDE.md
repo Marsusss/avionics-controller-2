@@ -163,15 +163,6 @@ GitHub Actions (Ubuntu 24.04) runs on every push/PR:
 - **format**: Checks all C++ files are clang-formatted (pinned to v18)
 - **lint**: Runs clang-tidy static analysis on component source files
 
-## PR Review
-
-Read PR comments: `scripts/pr-comments.sh <PR_NUMBER>` (shows only new/unhandled comments).
-- Show all (including handled): `scripts/pr-comments.sh <PR_NUMBER> all`
-- List changed files: `scripts/pr-comments.sh <PR_NUMBER> files`
-- Read one comment: `scripts/pr-comments.sh <PR_NUMBER> <COMMENT_ID>`
-- Mark as handled: `scripts/pr-comments.sh <PR_NUMBER> ack <ID> [<ID>...]`
-- Auth: uses `gh api` if available, else `GITHUB_TOKEN`, else unauthenticated (60 req/hr — will hit rate limits)
-
 ## Short-Term Plan
 
 - [x] Refine CLAUDE.md
