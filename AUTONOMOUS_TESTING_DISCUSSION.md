@@ -135,27 +135,17 @@ Known requirements (like HC-SR04 voltage divider) separated into `hardware/SETUP
 - Consider signal integrity (short wires, proper grounding)
 - Leave room for expansion without full rewiring
 
-### 4.3 Initial Setup Ideas
-**Setup A: PWM Verification**
-- ESP32-S3 #1 running ESC controller firmware
-- Logic analyzer on 4 ESC GPIO pins + trigger pin
-- Verifies: PWM frequency, duty cycle, timing accuracy
-- Simple, high value, tests core motor control
+### 4.3 Setups
+**Live document: `hardware/BREADBOARD_WISHLIST.md`** — 4 setups designed, prioritised by value score:
 
-**Setup B: Ultrasound Sensor**
-- ESP32-S3 #1 + one HC-SR04 sensor
-- Logic analyzer on trigger pin + echo pin
-- Verifies: Trigger pulse width, echo timing, distance calculation
-- Can use fixed-distance target for repeatable measurements
+| Setup | Value | Effort | Key Priorities Covered |
+|-------|:-----:|--------|----------------------|
+| A: ESC PWM + Trigger | 80 | ~10 min | ESC-001, ESC-003, US-002, MCPWM-001/002, GPIO-001 |
+| B: Ultrasound Echo | 72 | ~20 min | US-001, US-004, US-003, US-005, GPIO-002 |
+| C: SPI Gyroscope | 61 | ~15 min | GYRO-001, GYRO-002, GYRO-003 |
+| D: Integration | 16 | ~5 min | SYS-001 |
 
-**Setup C: SPI Gyroscope**
-- ESP32-S3 #1 + LSM9DS1
-- Logic analyzer on SPI lines (MOSI, MISO, SCK, CS)
-- Verifies: SPI protocol, register reads, data integrity
-
-**Setup D: Multi-component Integration**
-- Combines A + B + C
-- Verifies: No interference between MCPWM groups, timing stability
+Setups build on each other: A is the foundation, B extends A, C can extend A or B, D combines all.
 
 ---
 
