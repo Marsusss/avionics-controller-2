@@ -114,28 +114,16 @@ Known requirements (like HC-SR04 voltage divider) separated into `hardware/SETUP
 
 ## 4. Breadboard Wishlist System
 
-### 4.1 What a Wishlist Entry Contains
-- **Setup ID**: Unique identifier
-- **Description**: What to wire and how
-- **Components Needed**: From available inventory
-- **Wiring Instructions**: Pin-by-pin connections
-- **Diagram**: ASCII art or description
-- **Verifies**: List of Priority IDs this setup can test
-- **Logic Analyzer Channels**: Which probes go where
-- **Estimated Setup Time**: For human to gauge effort
-- **Value Score**: Sum of priority scores of verifiable items
+**Live document: `hardware/BREADBOARD_WISHLIST.md`**
 
-### 4.2 Setup Design Principles
+### 4.1 Design Principles
 - **Setup changes are expensive** — human time is the scarcest resource
 - Maximize testable items per setup (minimize rewiring)
 - Claude Code's default: test everything possible with current setup first
 - Only suggest a new setup when the value score justifies the human cost
-- Logic analyzer probes should be on the most informative signals
-- Include test points (exposed wires) for easy probe attachment
-- Consider signal integrity (short wires, proper grounding)
 - Leave room for expansion without full rewiring
 
-### 4.3 Setups
+### 4.2 Setups
 **Live document: `hardware/BREADBOARD_WISHLIST.md`** — 4 setups designed, prioritised by value score:
 
 | Setup | Value | Effort | Key Priorities Covered |
