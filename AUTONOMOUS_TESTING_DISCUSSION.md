@@ -163,12 +163,8 @@ while (priorities_exist):
 ```
 
 ### 5.2 Test Firmware Strategy
-- Do we write dedicated test firmwares? Or use the main firmware with test modes?
-- Could have a `test_firmware/` directory with minimal programs that exercise one thing
-- Example: `test_pwm_output.cpp` — just outputs known PWM on all 4 channels
-- Example: `test_ultrasound_single.cpp` — triggers and captures one sensor
-- Example: `test_spi_whoami.cpp` — reads WHO_AM_I register from LSM9DS1
-- These are simpler than the full firmware, easier to reason about
+
+**Decision: Deferred until first actual test.** Write the first test firmware as we need it for the first Setup A capture, then see whether a dedicated `test_firmware/` directory or test modes in main firmware feels cleaner. Picking before we know is locking in before we have data. Initial lean is dedicated minimal firmwares (one file per concern, easier to reason about), but won't commit to a structure until the second one exists and a pattern is visible.
 
 ### 5.3 Signal Analysis
 - Claude Code needs to parse sigrok-cli CSV/VCD output
