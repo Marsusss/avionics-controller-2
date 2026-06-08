@@ -166,18 +166,53 @@ while (priorities_exist):
 
 **Decision: Deferred until first actual test.** Write the first test firmware as we need it for the first Setup A capture, then see whether a dedicated `test_firmware/` directory or test modes in main firmware feels cleaner. Picking before we know is locking in before we have data. Initial lean is dedicated minimal firmwares (one file per concern, easier to reason about), but won't commit to a structure until the second one exists and a pattern is visible.
 
-### 5.3 Signal Analysis
-- Claude Code needs to parse sigrok-cli CSV/VCD output
-- Measure: frequency, duty cycle, pulse width, timing between events
-- Compare against expected values from config.h
-- Tolerance thresholds: what's acceptable variation?
-- Statistical analysis: multiple captures for reliability
+### 5.3 Test Pass Criteria
 
-### 5.4 Decision Making
-- When is a test "passed"? (within X% of expected)
-- When to retry? (transient failures vs systematic)
-- When to escalate to human? (unexpected results, physical setup issues)
-- How to handle contradictory results?
+Each test measures a specific quantity (frequency, pulse width, voltage, clock rate). A capture produces N samples of that quantity. Two separate pass criteria apply:
+
+**Accuracy** — does the measured value match what it should be?
+- Rule: `|mean(samples) - target| < accuracy_tolerance`
+- `target` is always external — datasheet, `config.h` theoretical calculation, or downstream system requirement. Never derived from the measurement itself.
+- Default `accuracy_tolerance`: ±1% for digital timing (PWM, SPI clock); datasheet number when available; if neither, flagged in the test plan for human approval before first run.
+
+**Jitter / stability** — is the measurement consistent across samples in the same capture?
+- Rule: `std(samples) < jitter_tolerance` (or `std/mean < relative_jitter_tolerance` for periodic signals)
+- Usually no datasheet number. First capture establishes the floor; tolerance is set above it (e.g., `2 × baseline_std`). Future captures pass if jitter doesn't increase materially.
+
+"Learn from first capture" applies to **jitter only**, never to accuracy. `LEARNINGS.md` records both the target and the measured value (accuracy + jitter) for each test, so future captures compare against the same baseline.
+
+### 5.4 Escalation & Status
+
+Claude Code escalates to the human only when the physical world contradicts the model. Software puzzles and test failures stay in the priority list — Claude does not interrupt the human for them.
+
+**Escalate immediately** (stop and ask):
+- No signal where a wire is supposed to exist (channel flat, but PRIORITIES expects activity)
+- Voltage out of expected range on any measured pin
+- USB device disappeared mid-session (analyzer or ESP32 dropped off the bus)
+- Anything that could damage hardware if continued
+
+**Mark stuck and continue** (no human interruption):
+- Test ran but result is uninterpretable
+- Test ran, result wrong, root cause unclear after reasonable investigation
+- No need to count iterations — recognize when no concrete next action exists, then move on
+
+When marking stuck, the PRIORITIES.md entry gets:
+- `status: stuck`
+- Notes detailing what was tried, what was observed, what's uncertain, and what would unblock (known-good sensor swap? human inspection of wiring? more knowledge about the device?)
+
+Then Claude moves to the next testable priority. Human reviews stuck items during check-ins.
+
+**Failed vs stuck — concrete examples:**
+
+- **Failed**: ESC-001 (PWM at 50Hz). Captured 100 PWM periods, mean frequency 40Hz, std negligible. Investigated: the prescaler in `ESCController::setup()` divides by 100, not 80. Status: `failed` with diagnostic. Fix is a code change. Re-test after fix.
+- **Stuck**: US-001 (trigger-to-capture sync). Trigger pulse visible on analyzer, but firmware never logs a capture event. Tried 3 target distances, re-seated the ground wire, verified pin assignment. No capture event ever observed. Don't know if it's misconfigured sync, broken sensor, or echo-pin damage. Status: `stuck`. Unblockers listed: known-good sensor swap, human wiring inspection.
+
+Distinguishing question: *do I have a concrete next action?* If yes (code fix, config tweak) → `failed`. If no → `stuck`.
+
+**Overlap rules** (since the user flagged the ambiguity):
+- `untested + stuck`: doesn't apply — if you haven't tried, it's `untested`. `stuck` implies an attempt was made.
+- `partially-verified + stuck`: keep `partially-verified` when some sub-check genuinely passes. Notes call out which sub-checks are stuck.
+- `failed + stuck`: when "no concrete next action" applies, `stuck` wins. `failed` is reserved for "I know the bug and the fix".
 
 ---
 

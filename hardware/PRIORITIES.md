@@ -4,6 +4,16 @@ Ranked list of hardware uncertainties. Criticality (1-5) × Uncertainty (1-5) = 
 
 Updated by Claude Code as tests are run and uncertainties are resolved.
 
+## Status Values
+
+- **untested**: no capture taken yet
+- **partially-verified**: some sub-check passes, others remain or are stuck (notes list which)
+- **verified**: meets accuracy and jitter criteria (see discussion doc § 5.3)
+- **failed**: measured, did not meet criteria, root cause understood — fix is a known code/config change (notes describe it)
+- **stuck**: tried, no concrete next action, needs human input or new information (notes describe what was tried and what would unblock)
+
+Failed vs stuck distinguisher: *do I have a concrete next action?* Yes → failed. No → stuck. See discussion doc § 5.4 for examples.
+
 ---
 
 ## Motor Control (ESC)
